@@ -22,6 +22,11 @@
     if (close) close.textContent = "Schließen";
   }
   if (installed) button.hidden = true;
+  // iOS Safari and browsers without an install prompt still need manual
+  // Add to Home Screen / Install App instructions.
+  if (!installed && (apple || !("onbeforeinstallprompt" in window))) {
+    button.hidden = false;
+  }
 
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();

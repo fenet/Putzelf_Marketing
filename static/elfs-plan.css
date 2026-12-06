@@ -481,6 +481,7 @@ body:has(.scheduler-shell) { --accent:#014D4E; --btn-grad-accent:linear-gradient
   .ep-portal-shell .card { min-width:0; padding:1rem!important; }
   .ep-portal-shell .list-group-item { align-items:flex-start!important; flex-direction:column; gap:.7rem!important; }
   .ep-portal-shell .list-group-item > .d-flex { width:100%; flex-wrap:wrap; }
+  .ep-portal-shell .list-group-item > .d-flex:last-child { grid-column:1/-1; display:grid!important; grid-template-columns:minmax(0,1fr); }
   .ep-portal-shell .list-group-item > .d-flex .btn { flex:1 1 135px; justify-content:center; }
   .profile-header,.profile-header-actions,.profile-actions { min-width:0; }
   .profile-header-actions { flex-wrap:wrap; }
@@ -500,4 +501,18 @@ body:has(.scheduler-shell) { --accent:#014D4E; --btn-grad-accent:linear-gradient
   .inspection-checklist-savebar { align-items:stretch; flex-direction:column; }
   .inspection-checklist-savebar > span { max-width:none; }
   .inspection-checklist-savebar .btn { width:100%; justify-content:center; }
+}
+
+/* Site Manager installable app layout */
+body:has(link[rel="manifest"][href*="site-manager"]) { min-height:100dvh; padding-bottom:env(safe-area-inset-bottom); }
+body:has(link[rel="manifest"][href*="site-manager"]) .ep-global-topbar { padding-top:env(safe-area-inset-top); }
+@media(max-width:850px) {
+  body:has(link[rel="manifest"][href*="site-manager"]) .ep-portal-shell { min-height:100dvh; }
+  body:has(link[rel="manifest"][href*="site-manager"]) .ep-portal-shell > main { padding-top:calc(68px + env(safe-area-inset-top))!important; padding-left:max(.75rem,env(safe-area-inset-left)); padding-right:max(.75rem,env(safe-area-inset-right)); }
+  body:has(link[rel="manifest"][href*="site-manager"]) .ep-portal-shell form.card.d-flex { align-items:stretch!important; flex-direction:column!important; }
+  body:has(link[rel="manifest"][href*="site-manager"]) .ep-portal-shell form.card.d-flex .btn { width:100%; justify-content:center; }
+}
+@media(display-mode:standalone) {
+  body:has(link[rel="manifest"][href*="site-manager"]) { overscroll-behavior-y:contain; }
+  body:has(link[rel="manifest"][href*="site-manager"]) .ep-global-topbar { padding-top:env(safe-area-inset-top); }
 }

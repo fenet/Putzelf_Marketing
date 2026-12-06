@@ -574,7 +574,7 @@ ADMIN_EMPLOYEES_TEMPLATE = """
       {% for emp in employees %}<tr class="employee-row-clickable" data-row-url="{{ url_for('admin_employee_detail', employee_id=emp.id) }}" tabindex="0" role="link" aria-label="Open employee page for {{ emp.name|e }}">
         <td><div class="employee-directory-cell">{% if emp.profile_image_path %}<img class="employee-photo" src="{{ url_for('static', filename=emp.profile_image_path) }}" alt="">{% else %}<span class="employee-photo employee-initial">{{ emp.name[:1]|upper }}</span>{% endif %}<div class="employee-meta"><a class="employee-link" href="{{ url_for('admin_employee_detail', employee_id=emp.id) }}">{{ emp.name }}</a><span class="employee-directory-title">{{ employee_function_map[emp.id]|join(', ') }}</span><small class="employee-directory-email">{{ emp.login_email or 'No email added' }}</small></div></div></td>
         <td><div class="employee-meta"><span>{{ emp.profile_phone or '-' }}</span><small>{{ emp.profile_city or emp.profile_address or 'No contact details' }}</small></div></td><td>{{ emp.role or '-' }}</td>
-        {% if not is_site_manager and not is_sales_manager %}<td>{% if emp.profile_contract_start_date or emp.profile_contract_end_date %}<a class="employee-contract-link" href="{{ url_for('admin_employee_docx', employee_id=emp.id) }}"><i class="bi bi-download"></i><span>Download</span></a>{% else %}<span class="text-secondary">-</span>{% endif %}</td>{% endif %}
+        {% if not is_site_manager and not is_sales_manager %}<td>{% if emp.profile_contract_start_date or emp.profile_contract_end_date %}<div class="d-flex flex-wrap gap-2"><a class="employee-contract-link" target="_blank" rel="noopener" href="{{ url_for('admin_employee_docx', employee_id=emp.id, view=1) }}"><i class="bi bi-eye"></i><span>View</span></a><a class="employee-contract-link" href="{{ url_for('admin_employee_docx', employee_id=emp.id) }}"><i class="bi bi-download"></i><span>Download</span></a></div>{% else %}<span class="text-secondary">-</span>{% endif %}</td>{% endif %}
         {% if show_shifts_column %}<td>{% if 'Cleaner' in employee_function_map[emp.id] %}{{ shift_counts.get(emp.id, 0) }}{% else %}<span class="text-secondary">-</span>{% endif %}</td>{% endif %}<td>{% if not is_sales_manager %}<form method="post" class="employee-status-form"><input type="hidden" name="action" value="set_status"><input type="hidden" name="id" value="{{ emp.id }}"><input type="hidden" name="worker_status" value="{{ 'passive' if emp.worker_status == 'active' else 'active' }}"><input type="hidden" name="redirect_status" value="{{ status_filter }}"><input type="hidden" name="redirect_q" value="{{ search_q }}"><input type="hidden" name="redirect_page" value="{{ page }}"><input type="hidden" name="redirect_work_type" value="{{ work_type_filter }}"><input type="hidden" name="redirect_role" value="{{ role_filter }}"><input type="hidden" name="redirect_staff_type" value="{{ staff_type_filter }}"><input type="hidden" name="redirect_branch" value="{{ branch_filter }}"><button class="employee-status-button {{ 'is-active' if emp.worker_status == 'active' else 'is-passive' }}" type="submit">{{ 'Active' if emp.worker_status == 'active' else 'Passive' }}</button></form>{% else %}<span class="employee-status {{ 'inactive' if emp.worker_status != 'active' else '' }}">{{ emp.worker_status|capitalize }}</span>{% endif %}</td>
         {% if not is_sales_manager %}<td class="text-end"><form method="post" onsubmit="return confirm(document.documentElement.lang==='de'?'Mitarbeiter wirklich l'+String.fromCharCode(246)+'schen?':'Delete this employee?')"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ emp.id }}"><input type="hidden" name="redirect_page" value="{{ page }}"><input type="hidden" name="redirect_q" value="{{ search_q }}"><button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Delete employee" title="Delete employee"><i class="bi bi-trash"></i></button></form></td>
         {% else %}<td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_employee_detail', employee_id=emp.id) }}"><i class="bi bi-eye me-1"></i>View</a></td>{% endif %}
@@ -1006,7 +1006,7 @@ ADMIN_SITES_TEMPLATE = """
       <section class="card-surface p-0 overflow-hidden">
         <div class="table-responsive">
           <table class="table table-hover align-middle client-table mb-0">
-            <thead><tr><th>Client</th><th>Contact</th><th>Service address</th>{% if not is_site_manager %}<th>Rate</th>{% endif %}<th>Shifts</th><th>Status</th>{% if not is_sales_manager %}<th class="text-end">Actions</th>{% endif %}</tr></thead>
+            <thead><tr><th>Client</th><th>Contact</th><th>Service address</th>{% if not is_site_manager %}<th>Rate</th>{% endif %}<th>Shifts</th><th>Status</th>{% if is_main_admin %}<th>Contract</th>{% endif %}{% if not is_sales_manager %}<th class="text-end">Actions</th>{% endif %}</tr></thead>
             <tbody>
               {% for site in sites %}
               <tr class="site-row-clickable" data-row-url="{{ url_for('admin_site_detail', site_id=site.id, q=search_q or None, status_filter=status_filter if status_filter != 'all' else None, manager_id=manager_filter or None, client=client_filter or None, coverage=coverage_filter or None, page=page if page > 1 else None) }}" tabindex="0" role="link" aria-label="Open site {{ (site.profile_company_name or site.name)|e }}">
@@ -1020,9 +1020,10 @@ ADMIN_SITES_TEMPLATE = """
                 {% if not is_site_manager %}<td>{{ '%.2f'|format(site.profile_default_hourly_rate or site.hourly_rate or 0) }} ?</td>{% endif %}
                 <td><span class="shift-count">{{ shift_counts.get(site.id, 0) }}</span></td>
                 <td><form method="post" class="site-status-form"><input type="hidden" name="entity" value="site"><input type="hidden" name="action" value="set_status"><input type="hidden" name="id" value="{{ site.id }}"><input type="hidden" name="is_active" value="{{ '0' if site.is_active != 0 else '1' }}"><input type="hidden" name="redirect_q" value="{{ search_q }}"><input type="hidden" name="redirect_page" value="{{ page }}"><input type="hidden" name="redirect_status" value="{{ status_filter }}"><input type="hidden" name="redirect_manager" value="{{ manager_filter }}"><input type="hidden" name="redirect_client" value="{{ client_filter }}"><input type="hidden" name="redirect_coverage" value="{{ coverage_filter }}"><button class="site-status-button {{ 'is-active' if site.is_active != 0 else 'is-inactive' }}" type="submit"><i class="bi {{ 'bi-check-circle-fill' if site.is_active != 0 else 'bi-pause-circle-fill' }} me-1"></i>{{ 'Active' if site.is_active != 0 else 'Inactive' }}</button></form></td>
+                {% if is_main_admin %}<td>{% if site.contract_partner_name and site.contract_contact_details %}<a class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener" href="{{ url_for('admin_site_contract_view', site_id=site.id) }}"><i class="bi bi-eye me-1"></i>View</a>{% else %}<span class="text-secondary">-</span>{% endif %}</td>{% endif %}
                 {% if not is_sales_manager %}<td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('ops.admin_inspection_areas', site_id=site.id) }}"><i class="bi bi-clipboard-check me-1"></i>Inspection areas</a></td>{% endif %}
               </tr>
-              {% else %}<tr><td colspan="{{ 6 if is_site_manager or is_sales_manager else 7 }}" class="text-center py-5"><div class="empty-clients"><i class="bi bi-buildings"></i><strong>No clients found</strong><span>Adjust your search or add a client to the database.</span><button type="button" class="btn btn-primary mt-2" id="open-client-create-empty">Add client</button></div></td></tr>{% endfor %}
+              {% else %}<tr><td colspan="{{ 8 if is_main_admin else (6 if is_site_manager or is_sales_manager else 7) }}" class="text-center py-5"><div class="empty-clients"><i class="bi bi-buildings"></i><strong>No clients found</strong><span>Adjust your search or add a client to the database.</span><button type="button" class="btn btn-primary mt-2" id="open-client-create-empty">Add client</button></div></td></tr>{% endfor %}
             </tbody>
           </table>
         </div>
@@ -1380,7 +1381,7 @@ EMPLOYEE_DETAIL_TEMPLATE = """
           <section class="profile-section" id="contacts"><h2>Contacts</h2><p class="section-description">Update personal contact details.</p><div class="field-grid"><div class="field"><span class="field-label">Login email</span><div class="field-value">{% if not is_sales_manager and employee.login_email %}<a href="mailto:{{ employee.login_email }}">{{ employee.login_email }}</a>{% else %}-{% endif %}</div><small class="text-secondary">Manage sign-in email in Account access.</small></div><label class="field"><span class="field-label">Phone</span><input class="form-control profile-edit-input" type="tel" name="profile_phone" value="{{ (employee.profile_phone or '')|e }}"></label><label class="field"><span class="field-label">Address</span><input class="form-control profile-edit-input" name="profile_address" value="{{ (employee.profile_address or '')|e }}"></label><label class="field"><span class="field-label">Postal code</span><input class="form-control profile-edit-input" name="profile_zip_code" value="{{ (employee.profile_zip_code or '')|e }}"></label><label class="field"><span class="field-label">City</span><input class="form-control profile-edit-input" name="profile_city" value="{{ (employee.profile_city or '')|e }}"></label></div></section>
           <section class="profile-section" id="employment"><h2>Employment</h2><p class="section-description">Update department, branch, and work information.</p><div class="field-grid"><label class="field"><span class="field-label">Branch office</span><select class="form-select profile-edit-input" name="branch"><option value="Wien" {% if (employee.branch or 'Wien') == 'Wien' %}selected{% endif %}>Wien</option><option value="Graz" {% if employee.branch == 'Graz' %}selected{% endif %}>Graz</option></select></label><label class="field"><span class="field-label">Work type</span><select class="form-select profile-edit-input" name="profile_work_type"><option value="Teilzeit" {% if employee.profile_work_type == 'Teilzeit' %}selected{% endif %}>Part-time</option><option value="Vollzeit" {% if employee.profile_work_type == 'Vollzeit' %}selected{% endif %}>Full-time</option><option value="Intern" {% if employee.profile_work_type in ['Geringfügige','Intern'] %}selected{% endif %}>Intern</option></select></label><label class="field"><span class="field-label">Weekly hours</span><input class="form-control profile-edit-input" name="profile_working_hours" value="{{ (employee.profile_working_hours or '')|e }}"></label>{% if is_main_admin %}<label class="field"><span class="field-label">Hourly pay</span><input class="form-control profile-edit-input" name="profile_euros_per_hour" inputmode="decimal" value="{{ (employee.profile_euros_per_hour or '')|e }}"></label><label class="field"><span class="field-label">Pay group type</span><select class="form-select profile-edit-input" name="profile_group_type"><option value="Lohngruppe" {% if employee.profile_group_type == 'Lohngruppe' %}selected{% endif %}>Pay group</option><option value="Verwendungsgruppe" {% if employee.profile_group_type == 'Verwendungsgruppe' %}selected{% endif %}>Usage group</option></select></label><label class="field"><span class="field-label">Group number</span><input class="form-control profile-edit-input" name="profile_group_number" value="{{ (employee.profile_group_number or '')|e }}"></label>{% endif %}</div><div class="employee-inline-save"><button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Save profile</button></div></section>
           </form>
-          {% if not is_site_manager and not is_sales_manager %}<section class="profile-section" id="contract" data-profile-panel="contract"><h2>Contract</h2><p class="section-description">Update the contract period and download the employee contract.</p>{% if is_main_admin %}<form method="post" action="{{ url_for('admin_employee_detail', employee_id=employee.id) }}" class="employee-inline-edit-form"><input type="hidden" name="action" value="update_contract"><div class="field-grid"><label class="field"><span class="field-label">Contract start</span><input class="form-control profile-edit-input" type="date" name="profile_contract_start_date" value="{{ (employee.profile_contract_start_date or '')|e }}"></label><label class="field"><span class="field-label">Contract end</span><input class="form-control profile-edit-input" type="date" name="profile_contract_end_date" value="{{ (employee.profile_contract_end_date or '')|e }}"></label></div><div class="employee-inline-save"><button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Save contract dates</button></div></form>{% else %}<div class="field-grid"><div class="field"><span class="field-label">Contract start</span><div class="field-value">{{ employee.profile_contract_start_date or '-' }}</div></div><div class="field"><span class="field-label">Contract end</span><div class="field-value">{{ employee.profile_contract_end_date or '-' }}</div></div></div>{% endif %}<a class="btn btn-outline-primary mt-3" href="{{ url_for('admin_employee_docx', employee_id=employee.id) }}"><i class="bi bi-file-earmark-word me-1"></i>Download employee contract</a><p class="small text-secondary mt-2 mb-0">This uses the existing employee contract template.</p></section>{% endif %}
+          {% if not is_site_manager and not is_sales_manager %}<section class="profile-section" id="contract" data-profile-panel="contract"><h2>Contract</h2><p class="section-description">Update the contract period and download the employee contract.</p>{% if is_main_admin %}<form method="post" action="{{ url_for('admin_employee_detail', employee_id=employee.id) }}" class="employee-inline-edit-form"><input type="hidden" name="action" value="update_contract"><div class="field-grid"><label class="field"><span class="field-label">Contract start</span><input class="form-control profile-edit-input" type="date" name="profile_contract_start_date" value="{{ (employee.profile_contract_start_date or '')|e }}"></label><label class="field"><span class="field-label">Contract end</span><input class="form-control profile-edit-input" type="date" name="profile_contract_end_date" value="{{ (employee.profile_contract_end_date or '')|e }}"></label></div><div class="employee-inline-save"><button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Save contract dates</button></div></form>{% else %}<div class="field-grid"><div class="field"><span class="field-label">Contract start</span><div class="field-value">{{ employee.profile_contract_start_date or '-' }}</div></div><div class="field"><span class="field-label">Contract end</span><div class="field-value">{{ employee.profile_contract_end_date or '-' }}</div></div></div>{% endif %}<div class="d-flex flex-wrap gap-2 mt-3"><a class="btn btn-outline-secondary" target="_blank" rel="noopener" href="{{ url_for('admin_employee_docx', employee_id=employee.id, view=1) }}"><i class="bi bi-eye me-1"></i>View employee contract</a><a class="btn btn-outline-primary" href="{{ url_for('admin_employee_docx', employee_id=employee.id) }}"><i class="bi bi-download me-1"></i>Download employee contract</a></div><p class="small text-secondary mt-2 mb-0">This uses the existing employee contract template.</p></section>{% endif %}
           {% if not is_sales_manager %}<section class="profile-section" id="account" data-profile-panel="information"><h2>Platform access</h2><p class="section-description">Functions and sign-in permissions for this employee.</p>
             <form method="post" action="{{ url_for('admin_employee_detail', employee_id=employee.id) }}" class="employee-inline-edit-form data-card mb-3"><input type="hidden" name="action" value="update_staff_access"><label class="field-label" for="detail-functions-toggle">Functions</label><div class="employee-function-picker"><button class="employee-function-toggle" type="button" id="detail-functions-toggle" aria-expanded="false" aria-controls="detail-functions-menu"><span id="detail-functions-summary">{{ employee_staff_functions|join(', ') }}</span><i class="bi bi-chevron-down"></i></button><div class="employee-function-menu" id="detail-functions-menu" hidden>{% if is_main_admin %}<div class="employee-function-menu-heading">System access</div><div class="employee-access-options" role="radiogroup" aria-label="System access">{% for role_value, role_label in [('none','No system access'),('employee','Cleaner'),('site_manager','Site manager'),('sales_manager','Sales manager'),('admin','Admin')] %}<label><input class="form-check-input detail-access-option" type="radio" name="detail_access_picker" value="{{ role_value }}" {% if role_value == 'none' and not employee.has_platform_access or role_value == employee.access_role and employee.has_platform_access %}checked{% endif %}><span>{{ role_label }}</span></label>{% endfor %}</div><div class="employee-function-menu-divider"></div>{% endif %}{% for function in employee_staff_types %}<label class="employee-function-option-row"><input class="form-check-input detail-function-option" type="checkbox" value="{{ function }}" {% if function in employee_staff_functions %}checked{% endif %}><span>{{ function }}</span></label>{% endfor %}</div></div><input type="hidden" name="staff_functions" id="detail-staff-functions" value='{{ employee_staff_functions|tojson }}'><input type="hidden" name="staff_type" value="{{ employee.staff_type or 'Cleaner' }}"><input type="hidden" name="access_role" id="detail-access-role" value="{{ employee.access_role or 'employee' }}"><p class="small text-secondary mt-2">Select all functions this person performs. Multiple functions are supported.</p>{% if is_main_admin %}<div class="field-grid mt-3"><label class="field"><span class="field-label">Login email</span><input class="form-control" type="email" name="login_email" value="{{ employee.login_email or '' }}"></label><label class="field"><span class="field-label">Platform sign-in</span><span><input type="checkbox" id="detail-platform-access" name="has_platform_access" value="1" {% if employee.has_platform_access %}checked{% endif %}> Enabled</span></label></div>{% endif %}<div class="employee-inline-save"><button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Save platform access</button></div></form>
             {% if is_main_admin %}{% if credential_email_reason %}<div class="credential-send-help"><i class="bi bi-info-circle"></i><span>{{ credential_email_reason }}</span></div>{% endif %}<div class="field-grid mb-3"><div class="field"><span class="field-label">Login code</span><div class="field-value">{{ employee.login_code or '-' }}</div></div><div class="field"><span class="field-label">Current PIN</span><div class="field-value">{{ employee.login_pin_plain or '-' }}</div></div></div>
@@ -1388,7 +1389,7 @@ EMPLOYEE_DETAIL_TEMPLATE = """
             <form method="post" action="{{ url_for('admin_employees') }}"><input type="hidden" name="action" value="credentials_share"><input type="hidden" name="id" value="{{ employee.id }}"><input type="hidden" name="return_to" value="{{ url_for('admin_employee_detail', employee_id=employee.id) }}"><button class="btn btn-sm btn-outline-secondary" type="submit"><i class="bi bi-share me-1"></i>Prepare sign-in details to share</button></form>
           {% endif %}</section>{% endif %}
           {% if is_cleaner %}<section class="profile-section" id="other" data-profile-panel="information"><h2>Activity</h2><p class="section-description">Employee shift activity.</p><div class="field"><span class="field-label">Total shifts</span><div class="field-value">{{ shift_count }}</div></div></section>{% endif %}
-          {% if not is_sales_manager %}<section class="profile-section" id="documents" data-profile-panel="documents"><h2>Documents</h2><p class="section-description">Upload and keep employee-related documents in one place.</p><form method="post" enctype="multipart/form-data" class="data-card employee-document-upload"><label class="form-label" for="employee-document-file">Choose a document</label><input class="form-control" type="file" id="employee-document-file" name="employee_document" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" required><button class="btn btn-primary mt-3" type="submit"><i class="bi bi-upload me-1"></i>Upload document</button></form><div class="employee-document-list">{% for document in documents %}<div class="data-card employee-document-row"><div class="employee-document-info"><i class="bi bi-file-earmark-text"></i><div><strong>{{ document.original_filename }}</strong><small>Uploaded {{ document.uploaded_at.strftime('%d.%m.%Y') }}</small></div></div><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_employee_document_download', employee_id=employee.id, document_id=document.id) }}"><i class="bi bi-download"></i><span>Download</span></a><form method="post" onsubmit="return confirm('Delete this employee document?')"><input type="hidden" name="action" value="delete_employee_document"><input type="hidden" name="document_id" value="{{ document.id }}"><button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Delete employee document" title="Delete document"><i class="bi bi-trash3"></i><span>Delete</span></button></form></div>{% else %}<div class="empty-state">No employee documents have been uploaded yet.</div>{% endfor %}</div></section>{% endif %}
+          {% if not is_sales_manager %}<section class="profile-section" id="documents" data-profile-panel="documents"><h2>Documents</h2><p class="section-description">Upload and keep employee-related documents in one place.</p><form method="post" enctype="multipart/form-data" class="data-card employee-document-upload"><label class="form-label" for="employee-document-file">Choose a document</label><input class="form-control" type="file" id="employee-document-file" name="employee_document" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" required><button class="btn btn-primary mt-3" type="submit"><i class="bi bi-upload me-1"></i>Upload document</button></form><div class="employee-document-list">{% for document in documents %}<div class="data-card employee-document-row"><div class="employee-document-info"><i class="bi bi-file-earmark-text"></i><div><strong>{{ document.original_filename }}</strong><small>Uploaded {{ document.uploaded_at.strftime('%d.%m.%Y') }}</small></div></div><div class="d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener" href="{{ url_for('admin_employee_document_download', employee_id=employee.id, document_id=document.id, view=1) }}"><i class="bi bi-eye"></i><span>View</span></a><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_employee_document_download', employee_id=employee.id, document_id=document.id) }}"><i class="bi bi-download"></i><span>Download</span></a></div><form method="post" onsubmit="return confirm('Delete this employee document?')"><input type="hidden" name="action" value="delete_employee_document"><input type="hidden" name="document_id" value="{{ document.id }}"><button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Delete employee document" title="Delete document"><i class="bi bi-trash3"></i><span>Delete</span></button></form></div>{% else %}<div class="empty-state">No employee documents have been uploaded yet.</div>{% endfor %}</div></section>{% endif %}
           {% if is_cleaner %}<details class="profile-section employee-schedule-disclosure" id="schedule" data-profile-panel="schedule"><summary class="employee-schedule-summary"><span><strong>Schedule</strong><small>Weekly shifts in a calendar view.</small></span><i class="bi bi-chevron-down"></i></summary><div class="employee-schedule-content"><div class="employee-week-toolbar"><a class="btn btn-outline-secondary" href="{{ previous_week_url }}" aria-label="Previous week" title="Previous week"><i class="bi bi-chevron-left"></i></a><a class="btn btn-outline-secondary" href="{{ current_week_url }}">Today</a><a class="btn btn-outline-secondary" href="{{ next_week_url }}" aria-label="Next week" title="Next week"><i class="bi bi-chevron-right"></i></a><span class="employee-week-range"><i class="bi bi-calendar3"></i>{{ schedule_week_range }}</span></div><div class="employee-calendar-scroll"><div class="employee-calendar"><div class="employee-calendar-head"><div></div>{% for day in schedule_days %}<div class="{{ 'is-today' if day.is_today else '' }}"><span>{{ day.weekday }}</span><small>{{ day.day_label }}</small></div>{% endfor %}</div><div class="employee-calendar-body"><div class="employee-calendar-time-axis"><div>All day</div>{% for hour in schedule_hour_rows %}<div>{{ '%02d'|format(hour) }}:00</div>{% endfor %}</div>{% for day in schedule_days %}<div class="employee-calendar-day-column {{ 'is-today' if day.is_today else '' }}"><div class="employee-calendar-all-day"></div>{% for hour in schedule_hour_rows %}<div></div>{% endfor %}{% for event in day.events %}<article class="employee-calendar-event {{ 'is-all-day' if event.all_day else '' }}" style="top:{{ event.top_px }}px;height:{{ event.height_px }}px" title="{{ event.site_name }} · {{ event.time_window }}"><time>{{ event.time_window }}</time><strong>{{ event.site_name }}</strong>{% if event.instructions %}<small>{{ event.instructions }}</small>{% endif %}</article>{% endfor %}</div>{% endfor %}</div></div></div>{% if not shifts %}<div class="small text-secondary mt-2">No shifts scheduled this week.</div>{% endif %}</div></details>{% endif %}
         </div>
       </div>
@@ -1613,7 +1614,7 @@ CLIENT_DETAIL_TEMPLATE = """
                 <label class="field"><span class="field-label">Contract start</span><input class="form-control site-edit-input" type="date" name="contract_start_date" value="{{ contract_start_input }}"></label>
                 <label class="field"><span class="field-label">Contract end</span><input class="form-control site-edit-input" type="date" name="contract_end_date" value="{{ contract_end_input }}"></label>
               </div>
-              {% if is_main_admin %}<div class="site-contract-action"><button class="btn btn-outline-primary" type="submit" name="profile_action" value="generate_contract"><i class="bi bi-file-earmark-pdf me-1"></i>Save &amp; download contract</button></div>{% endif %}
+              {% if is_main_admin %}<div class="site-contract-action">{% if site.contract_partner_name and site.contract_contact_details %}<a class="btn btn-outline-secondary" target="_blank" rel="noopener" href="{{ url_for('admin_site_contract_view', site_id=site.id) }}"><i class="bi bi-eye me-1"></i>View contract</a>{% endif %}<button class="btn btn-outline-primary" type="submit" name="profile_action" value="generate_contract"><i class="bi bi-file-earmark-pdf me-1"></i>Save &amp; download contract</button></div>{% endif %}
             </section>{% endif %}
             <section class="profile-section" id="other">
               <h2>Other</h2><p class="section-description">Keep access instructions and internal site notes up to date.</p>
@@ -1632,7 +1633,7 @@ CLIENT_DETAIL_TEMPLATE = """
           </section>{% endif %}
           <section class="profile-section" id="documents">
             <h2>Documents</h2><p class="section-description">Client image and contract tools.</p>
-            {% if site.profile_image_path %}<div class="profile-card"><span class="field-label">Client logo</span><img class="client-logo-large" src="{{ url_for('static', filename=site.profile_image_path) }}" alt="Client logo"></div>{% else %}<div class="empty-state">No client logo or document has been added.</div>{% endif %}
+            {% if site.profile_image_path %}<div class="profile-card"><span class="field-label">Client logo</span><img class="client-logo-large" src="{{ url_for('static', filename=site.profile_image_path) }}" alt="Client logo"><a class="btn btn-sm btn-outline-secondary mt-2" target="_blank" rel="noopener" href="{{ url_for('static', filename=site.profile_image_path) }}"><i class="bi bi-eye me-1"></i>View image</a></div>{% else %}<div class="empty-state">No client logo or document has been added.</div>{% endif %}
             <a class="btn btn-sm btn-outline-primary mt-3" href="#general"><i class="bi bi-pencil-square me-1"></i>Update site logo</a>
           </section>
         </div>
@@ -5917,7 +5918,6 @@ app = Flask(__name__)
 app.secret_key = os.getenv("FLASK_SECRET_KEY", "change-me")
 app.config.setdefault("SESSION_COOKIE_HTTPONLY", True)
 app.config.setdefault("SESSION_COOKIE_SAMESITE", "Lax")
-app.config.setdefault("MAX_CONTENT_LENGTH", 16 * 1024 * 1024)
 app.config["PUBLIC_APP_URL"] = (os.getenv("PUBLIC_APP_URL") or "").strip().rstrip("/")
 
 UPLOAD_FOLDER = os.path.join(APP_ROOT, "static", "uploads")
@@ -6351,6 +6351,7 @@ DE_HTML_REPLACEMENTS.update({
   "Keep access instructions and internal site notes up to date.": "Halten Sie Zugangshinweise und interne Standortnotizen aktuell.",
   "Save site": "Standort speichern",
   "Save & download contract": "Speichern und Vertrag herunterladen",
+  "Fill in the contract partner, company, and contact details before generating the contract.": "Bitte Vertragspartner, Firma und Kontaktdaten ausf\u00fcllen, bevor Sie den Vertrag erstellen.",
   "Assigned site manager": "Zuständige Standortleitung",
   "Site logo": "Standortlogo",
   "Site record": "Standortdatensatz",
@@ -6611,6 +6612,10 @@ DE_HTML_REPLACEMENTS.update({
   "Complete": "Abgeschlossen",
   "Not started": "Nicht begonnen",
   "View report": "Bericht anzeigen",
+  "View": "Ansehen",
+  "View employee contract": "Mitarbeitervertrag ansehen",
+  "View contract": "Vertrag ansehen",
+  "View image": "Bild ansehen",
   "Edit checklist": "Kontrollliste bearbeiten",
   "Download QR code PNG": "QR-Code-PNG herunterladen",
   "Download PNG": "PNG herunterladen",
@@ -6983,7 +6988,7 @@ def _language_after_request(response):
       html = html.replace("</head>", manager_pwa_head + "</head>", 1)
     shared_assets = (
       '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">'
-      '<link rel="stylesheet" href="/static/elfs-plan.css?v=mobile-1">'
+        '<link rel="stylesheet" href="/static/elfs-plan.css?v=manager-mobile-2">'
     )
     html = html.replace("</head>", shared_assets + "</head>", 1)
   if "</body>" in html:
@@ -6998,7 +7003,7 @@ def _language_after_request(response):
         '<h2 id="manager-pwa-help-title">Install Putzelf Manager</h2>'
         '<p id="manager-pwa-help-copy" class="mb-3"></p>'
         '<button type="button" class="btn btn-primary" id="manager-pwa-help-close">Close</button></div></dialog>'
-        '<script src="/static/site-manager-pwa.js?v=1" defer></script>'
+        '<script src="/static/site-manager-pwa.js?v=2" defer></script>'
       )
       html = html.replace("</body>", manager_pwa_runtime + "</body>", 1)
     shared_script = '<script src="/static/elfs-plan.js" defer></script>'
@@ -13241,7 +13246,11 @@ def admin_employee_document_download(employee_id: int, document_id: int):
     path = os.path.join(EMPLOYEE_DOCUMENT_FOLDER, document.storage_name)
     if not os.path.isfile(path):
       abort(404)
-    return send_file(path, as_attachment=True, download_name=document.original_filename)
+    return send_file(
+      path,
+      as_attachment=request.args.get("view") != "1",
+      download_name=document.original_filename,
+    )
   finally:
     db.close()
 
@@ -13370,13 +13379,42 @@ def admin_employee_docx(employee_id: int):
       template_path,
       docx_buffer.getbuffer().nbytes,
     )
+    if request.args.get("view") == "1":
+      preview_html = _employee_docx_preview_html(docx_buffer, f"Employee contract — {employee.name}")
+      return app.response_class(response=preview_html, status=200, mimetype="text/html")
     safe_name = re.sub(r"[^a-zA-Z0-9_-]+", "_", (employee.name or f"employee_{employee.id}").strip())
     timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
     return send_file(
       docx_buffer,
       mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      as_attachment=True,
+      as_attachment=request.args.get("view") != "1",
       download_name=f"employee_{safe_name}_{timestamp}.docx",
+    )
+  finally:
+    db.close()
+
+
+@app.route("/admin/sites/<int:site_id>/contract/view", methods=["GET"])
+@login_required
+def admin_site_contract_view(site_id: int):
+  if session.get("role") != "admin":
+    abort(403)
+  db = SessionLocal()
+  try:
+    site = db.get(Site, site_id)
+    if not site:
+      abort(404)
+    partner_name = (site.contract_partner_name or "").strip()
+    company_name = (site.profile_company_name or site.name or "").strip()
+    contact_details = (site.contract_contact_details or "").strip()
+    if not partner_name or not company_name or not contact_details:
+      abort(400, description="Fill in the contract partner, company, and contact details before viewing the contract.")
+    pdf_buffer = generate_contract_pdf(partner_name, company_name, contact_details)
+    return send_file(
+      pdf_buffer,
+      mimetype="application/pdf",
+      as_attachment=False,
+      download_name=f"client_contract_{site.id}.pdf",
     )
   finally:
     db.close()
@@ -15140,6 +15178,61 @@ def _resolve_employee_template_path() -> str | None:
     if os.path.exists(candidate):
       return candidate
   return None
+
+
+def _employee_docx_preview_html(docx_buffer: io.BytesIO, title: str) -> str:
+  if not PYTHON_DOCX_AVAILABLE or Document is None:
+    raise ValueError("python-docx is required to preview the employee contract")
+
+  from docx.oxml.ns import qn
+  from docx.table import Table
+  from docx.text.paragraph import Paragraph
+
+  document = Document(io.BytesIO(docx_buffer.getvalue()))
+
+  def paragraph_html(paragraph) -> str:
+    runs = []
+    for run in paragraph.runs:
+      content = html.escape(run.text).replace("\n", "<br>").replace("\t", "&emsp;")
+      if run.bold:
+        content = f"<strong>{content}</strong>"
+      if run.italic:
+        content = f"<em>{content}</em>"
+      if run.underline:
+        content = f"<u>{content}</u>"
+      runs.append(content)
+    content = "".join(runs) or html.escape(paragraph.text)
+    style_name = (paragraph.style.name or "") if paragraph.style else ""
+    if style_name.startswith("Heading"):
+      return f"<h2>{content}</h2>"
+    return f"<p>{content or '&nbsp;'}</p>"
+
+  body_parts = []
+  for element in document.element.body.iterchildren():
+    if element.tag == qn("w:p"):
+      body_parts.append(paragraph_html(Paragraph(element, document)))
+    elif element.tag == qn("w:tbl"):
+      table = Table(element, document)
+      rows = []
+      for row in table.rows:
+        cells = ["<td>" + "".join(paragraph_html(p) for p in cell.paragraphs) + "</td>" for cell in row.cells]
+        rows.append("<tr>" + "".join(cells) + "</tr>")
+      body_parts.append('<table class="contract-table">' + "".join(rows) + "</table>")
+
+  safe_title = html.escape(title)
+  return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{safe_title}</title><style>
+*{{box-sizing:border-box}}body{{margin:0;background:#eef1f5;color:#202a36;font:15px/1.55 Arial,sans-serif}}
+.toolbar{{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:12px 20px;background:#fff;border-bottom:1px solid #d9dfe7}}
+.toolbar strong{{font-size:14px}}.toolbar button{{padding:8px 13px;border:0;border-radius:6px;background:#075e5b;color:#fff;font-weight:600;cursor:pointer}}
+.page{{width:min(850px,calc(100% - 32px));min-height:1000px;margin:28px auto;padding:70px 76px;background:#fff;box-shadow:0 4px 20px #1c2d401c}}
+p{{margin:.3em 0 .8em}}h2{{margin:1.4em 0 .6em;font-size:1.15em}}.contract-table{{width:100%;border-collapse:collapse;margin:1em 0}}
+.contract-table td{{padding:5px 8px;vertical-align:top}}.contract-table p{{margin:0}}
+@media(max-width:600px){{.page{{width:100%;min-height:100vh;margin:0;padding:32px 22px;box-shadow:none}}}}
+@media print{{body{{background:#fff}}.toolbar{{display:none}}.page{{width:auto;min-height:0;margin:0;padding:0;box-shadow:none}}}}
+</style></head><body><header class="toolbar"><strong>{safe_title}</strong><button onclick="window.print()" type="button">Print</button></header>
+<main class="page">{''.join(body_parts)}</main></body></html>"""
 
 
 def _build_employee_docx(employee: Employee, template_path: str) -> io.BytesIO:

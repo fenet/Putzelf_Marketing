@@ -52,7 +52,7 @@ Copy `.env.example` to `.env`. The app reads these settings:
 | `SMTP_SERVER`, `SMTP_PORT`, `SMTP_USE_TLS`, `SMTP_USE_SSL`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SENDER_EMAIL`, `SENDER_NAME` | SMTP connection and invoice email configuration. |
 | `EMPLOYEE_CREDENTIALS_FROM_EMAIL`, `EMPLOYEE_CREDENTIALS_FROM_NAME` | Sender shown on employee sign-in emails. Defaults to `office@putzelf.com` and `Elf's Plan`; the SMTP account must be allowed to send from this address. |
 
-The app allows uploads up to 16 MB. Employee/client images and shift photos are stored under `static/uploads/`; document templates are under `uploads/`.
+The app does not impose an upload size limit. Employee/client images and shift photos are stored under `static/uploads/`; document templates are under `uploads/`.
 
 ## Data and deployment
 
