@@ -876,3 +876,59 @@ body[data-site-manager-pwa="true"] .ep-global-topbar { padding-top:env(safe-area
   body[data-site-manager-pwa="true"] .mobile-nav-backdrop,
   body[data-site-manager-pwa="true"] .ep-sidebar-scrim { display:none!important; }
 }
+
+/* Schedule phone layout: reclaim the sidebar column and keep actions in flow. */
+@media(max-width:850px) {
+  body[data-site-manager-pwa="true"] .scheduler-shell {
+    display:block!important;
+    width:100%;
+    min-width:0;
+  }
+  body[data-site-manager-pwa="true"] .scheduler-shell > .sidebar { display:none!important; }
+  body[data-site-manager-pwa="true"] .scheduler-shell > .main-shell {
+    width:100%;
+    max-width:none;
+    min-width:0;
+    padding: .65rem .7rem calc(1rem + env(safe-area-inset-bottom))!important;
+    gap:.65rem;
+  }
+  body[data-site-manager-pwa="true"] .scheduler-shell .content-shell,
+  body[data-site-manager-pwa="true"] .scheduler-shell .schedule-card,
+  body[data-site-manager-pwa="true"] .scheduler-shell .table-wrapper,
+  body[data-site-manager-pwa="true"] .scheduler-shell .table-scroll {
+    width:100%;
+    max-width:none;
+    min-width:0;
+  }
+  body[data-site-manager-pwa="true"] .scheduler-toolbar form,
+  body[data-site-manager-pwa="true"] .scheduler-toolbar-row,
+  body[data-site-manager-pwa="true"] .scheduler-toolbar-left,
+  body[data-site-manager-pwa="true"] .scheduler-toolbar-right,
+  body[data-site-manager-pwa="true"] .scheduler-toolbar-filters { min-width:0; }
+  body[data-site-manager-pwa="true"] .scheduler-toolbar #open-new-shift {
+    position:static!important;
+    inset:auto!important;
+    width:100%!important;
+    min-height:48px;
+    margin:.15rem 0 0;
+    border-radius:12px;
+    box-shadow:0 3px 10px rgba(7,94,91,.18);
+  }
+  body[data-site-manager-pwa="true"] .schedule-filter-add.is-open .add-filter-popover,
+  body[data-site-manager-pwa="true"] .week-range-wrap.is-open .week-picker-popover,
+  body[data-site-manager-pwa="true"] .schedule-view-wrap.is-open .view-options {
+    top:auto;
+    right:0;
+    bottom:calc(68px + env(safe-area-inset-bottom));
+    left:0;
+    width:auto;
+    max-width:none;
+    max-height:min(72dvh,620px);
+    border-radius:18px 18px 0 0;
+  }
+  body[data-site-manager-pwa="true"] .scheduler-toolbar-filters {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  }
+  body[data-site-manager-pwa="true"] .scheduler-toolbar-filters .schedule-search-wrap { grid-column:1/-1; }
+  body[data-site-manager-pwa="true"] .schedule-table { width:100%!important; }
+}
