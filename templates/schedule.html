@@ -717,6 +717,9 @@
                 No shifts in the selected period ({{ week_days[0].strftime('%d.%m.%Y') }} – {{ week_days[-1].strftime('%d.%m.%Y') }}){% if selected_site %} for {{ selected_site.name }}{% endif %}{% if selected_employee %} ({{ selected_employee.name }}){% endif %}. Adjust the dates or filters, or create a shift.
               </div>
             {% endif %}
+            <nav class="manager-mobile-day-picker" id="manager-mobile-day-picker" aria-label="{{ 'Tag auswählen' if current_lang == 'de' else 'Select a day' }}">
+              {% for d in display_days %}<button type="button" class="manager-mobile-day-button" data-mobile-day="{{ d.isoformat() }}" aria-pressed="false"><span>{{ (['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] if current_lang == 'de' else ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])[d.weekday()] }}</span><strong>{{ d.strftime('%d.%m') }}</strong></button>{% endfor %}
+            </nav>
             <div class="table-wrapper">
               <div class="table-scroll">
                 <table class="table table-bordered table-sm align-middle schedule-table" data-split="{{ selected_schedule_split }}" data-period="{{ selected_period }}">
@@ -1629,6 +1632,44 @@
       if(hadServerFilters)scheduleFilter?.requestSubmit(); else filterEmployees();
     });
     filterEmployees();
+
+    const managerMobileDayPicker = document.getElementById('manager-mobile-day-picker');
+    const managerMobileDayButtons = managerMobileDayPicker ? [...managerMobileDayPicker.querySelectorAll('[data-mobile-day]')] : [];
+    const applyManagerMobileDay = (day) => {
+      const scheduleTable = document.querySelector('.schedule-table');
+      if (!scheduleTable || !day) return;
+      scheduleTable.querySelectorAll('.date-heading').forEach((cell) => {
+        cell.dataset.mobileDayHidden = String(cell.dataset.date !== day);
+      });
+      scheduleTable.querySelectorAll('tbody td[data-day]').forEach((cell) => {
+        cell.dataset.mobileDayHidden = String(cell.dataset.day !== day);
+      });
+      managerMobileDayButtons.forEach((button) => {
+        const selected = button.dataset.mobileDay === day;
+        button.classList.toggle('is-active', selected);
+        button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      });
+      const weekdayFilter = document.getElementById('filter-weekday');
+      if (weekdayFilter && weekdayFilter.value) {
+        const selectedWeekday = (new Date(`${day}T12:00:00`).getDay() + 6) % 7;
+        if (Number(weekdayFilter.value) !== selectedWeekday) {
+          weekdayFilter.value = '';
+          filterEmployees();
+        }
+      }
+    };
+    managerMobileDayButtons.forEach((button) => button.addEventListener('click', () => {
+      applyManagerMobileDay(button.dataset.mobileDay);
+      button.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }));
+    if (managerMobileDayButtons.length) {
+      const now = new Date();
+      const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+      const initialDay = managerMobileDayButtons.some((button) => button.dataset.mobileDay === today)
+        ? today
+        : managerMobileDayButtons[0].dataset.mobileDay;
+      applyManagerMobileDay(initialDay);
+    }
 
     const createShiftModal = document.getElementById('new-shift-modal');
     const createShiftForm = document.getElementById('new-shift-form');

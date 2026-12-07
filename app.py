@@ -560,27 +560,28 @@ ADMIN_EMPLOYEES_TEMPLATE = """
     {% include "partials/admin_sidebar.html" %}
     <main class="main">
       <header class="employee-directory-header"><div class="employee-heading"><span class="employee-heading-mark"><i class="bi bi-people-fill"></i></span><div class="employee-heading-copy"><div class="eyebrow">Team directory</div><h1>Employee database</h1><p>Manage staff across both branch offices <span class="employee-count-pill"><i class="bi bi-person-lines-fill"></i>{{ filtered_employees }} / {{ total_employees }}</span></p></div></div>{% if not is_sales_manager %}<button class="btn btn-primary" type="button" id="open-employee-create"><i class="bi bi-person-plus"></i><span>Add employee</span></button>{% endif %}</header>
-      <nav class="employee-status-tabs" aria-label="Filter employees by status">{% for status_key, status_label in [('all','All'),('active','Active'),('passive','Passive')] %}<a class="employee-status-tab {{ 'active' if status_filter == status_key else '' }}" href="{{ url_for('admin_employees', status_filter=status_key, q=search_q or None, staff_type_filter=staff_type_filter or None, branch_filter=branch_filter or None, work_type=work_type_filter or None, role=role_filter or None) }}">{{ status_label }}<span class="employee-status-tab-count">{{ status_counts.get(status_key, 0) }}</span></a>{% endfor %}</nav>
+      <nav class="employee-status-tabs" aria-label="Filter employees by status">{% for status_key, status_label in [('all','All'),('active','Active'),('passive','Passive')] %}<a class="employee-status-tab {{ 'active' if status_filter == status_key else '' }}" href="{{ url_for('admin_employees', status_filter=status_key, q=search_q or None, staff_type_filter=staff_type_filter or None, branch_filter=branch_filter or None, work_type=work_type_filter or None, role=role_filter or None, sort=employee_sort) }}">{{ status_label }}<span class="employee-status-tab-count">{{ status_counts.get(status_key, 0) }}</span></a>{% endfor %}</nav>
       <section class="summary-grid"><div class="summary-card"><span>All employees</span><strong>{{ total_employees }}</strong></div><div class="summary-card"><span>Shown on this page</span><strong>{{ page_employees }}</strong></div><div class="summary-card"><span>Scheduled today</span><strong>{{ today_shifts }}</strong></div><div class="summary-card"><span>Cleaners without shifts this week</span><strong>{{ unassigned_employees }}</strong></div></section>
       {% if credential_snippets and not is_sales_manager %}<section class="credential-notice"><strong>New employee sign-in details</strong>{% for emp_id, credential in credential_snippets.items() %}<div class="mt-2">Employee #{{ emp_id }} &middot; Login code: <strong>{{ credential.code or '-' }}</strong> &middot; PIN: <strong>{{ credential.pin or '-' }}</strong></div>{% endfor %}<small class="d-block mt-2">Save these details before leaving this page.</small></section>{% endif %}
       <form method="get" class="employee-filter-toolbar" role="search">
         <div class="employee-search-box"><i class="bi bi-search" aria-hidden="true"></i><label class="visually-hidden" for="employee-search">Search employees</label><input class="form-control" id="employee-search" name="q" value="{{ search_q or '' }}" placeholder="Search name, role, email, phone, or city"></div>
         <label class="visually-hidden" for="employee-staff-type-filter">Functions</label><select class="form-select employee-quick-filter" id="employee-staff-type-filter" name="staff_type_filter"><option value="">All functions</option>{% for staff_type in employee_staff_types %}<option value="{{ staff_type }}" {% if staff_type_filter == staff_type %}selected{% endif %}>{{ staff_type }}</option>{% endfor %}</select>
         <label class="visually-hidden" for="employee-branch-filter">Branch</label><select class="form-select employee-branch-filter" id="employee-branch-filter" name="branch_filter"><option value="">All branches</option><option value="Wien" {% if branch_filter == 'Wien' %}selected{% endif %}>Wien</option><option value="Graz" {% if branch_filter == 'Graz' %}selected{% endif %}>Graz</option></select>
+        <label class="visually-hidden" for="employee-sort">Sort employees</label><select class="form-select employee-sort-filter" id="employee-sort" name="sort"><option value="newest" {% if employee_sort == 'newest' %}selected{% endif %}>Newest first</option><option value="name_asc" {% if employee_sort == 'name_asc' %}selected{% endif %}>Name A–Z</option><option value="name_desc" {% if employee_sort == 'name_desc' %}selected{% endif %}>Name Z–A</option></select>
         <details class="employee-advanced-filter" {% if work_type_filter or role_filter %}open{% endif %}><summary><i class="bi bi-sliders"></i><span>More filters</span><i class="bi bi-chevron-down small"></i></summary><div class="employee-advanced-panel"><label for="employee-work-type-filter">Work type<select class="form-select" id="employee-work-type-filter" name="work_type"><option value="">All work types</option>{% for work_type in employee_work_types %}<option value="{{ work_type }}" {% if work_type_filter == work_type %}selected{% endif %}>{{ work_type }}</option>{% endfor %}</select></label><label for="employee-role-filter">Role<input class="form-control" id="employee-role-filter" name="role" value="{{ role_filter or '' }}" placeholder="Filter by role"></label></div></details>
         {% if search_q or work_type_filter or role_filter or staff_type_filter or branch_filter %}<a class="employee-filter-clear" href="{{ url_for('admin_employees') }}" aria-label="Clear filters" title="Clear filters"><i class="bi bi-x-lg"></i></a>{% endif %}<button class="btn btn-primary" type="submit"><i class="bi bi-search"></i><span>Search</span></button>
       </form>
       <section class="table-card"><div class="table-wrap"><table class="table table-hover employee-table"><thead><tr><th>Employee</th><th>Phone number</th><th>Role</th>{% if not is_site_manager and not is_sales_manager %}<th>Contract</th>{% endif %}{% if show_shifts_column %}<th>Shifts</th>{% endif %}<th>Status</th>{% if not is_sales_manager %}<th class="text-end">Actions</th>{% endif %}</tr></thead><tbody>
       {% for emp in employees %}<tr class="employee-row-clickable" data-row-url="{{ url_for('admin_employee_detail', employee_id=emp.id) }}" tabindex="0" role="link" aria-label="Open employee page for {{ emp.name|e }}">
-        <td><div class="employee-directory-cell">{% if emp.profile_image_path %}<img class="employee-photo" src="{{ url_for('static', filename=emp.profile_image_path) }}" alt="">{% else %}<span class="employee-photo employee-initial">{{ emp.name[:1]|upper }}</span>{% endif %}<div class="employee-meta"><a class="employee-link" href="{{ url_for('admin_employee_detail', employee_id=emp.id) }}">{{ emp.name }}</a><span class="employee-directory-title">{{ employee_function_map[emp.id]|join(', ') }}</span><small class="employee-directory-email">{{ emp.login_email or 'No email added' }}</small></div></div></td>
-        <td><div class="employee-meta"><span>{{ emp.profile_phone or '-' }}</span><small>{{ emp.profile_city or emp.profile_address or 'No contact details' }}</small></div></td><td>{{ emp.role or '-' }}</td>
-        {% if not is_site_manager and not is_sales_manager %}<td>{% if emp.profile_contract_start_date or emp.profile_contract_end_date %}<div class="d-flex flex-wrap gap-2"><a class="employee-contract-link" target="_blank" rel="noopener" href="{{ url_for('admin_employee_docx', employee_id=emp.id, view=1) }}"><i class="bi bi-eye"></i><span>View</span></a><a class="employee-contract-link" href="{{ url_for('admin_employee_docx', employee_id=emp.id) }}"><i class="bi bi-download"></i><span>Download</span></a></div>{% else %}<span class="text-secondary">-</span>{% endif %}</td>{% endif %}
-        {% if show_shifts_column %}<td>{% if 'Cleaner' in employee_function_map[emp.id] %}{{ shift_counts.get(emp.id, 0) }}{% else %}<span class="text-secondary">-</span>{% endif %}</td>{% endif %}<td>{% if not is_sales_manager %}<form method="post" class="employee-status-form"><input type="hidden" name="action" value="set_status"><input type="hidden" name="id" value="{{ emp.id }}"><input type="hidden" name="worker_status" value="{{ 'passive' if emp.worker_status == 'active' else 'active' }}"><input type="hidden" name="redirect_status" value="{{ status_filter }}"><input type="hidden" name="redirect_q" value="{{ search_q }}"><input type="hidden" name="redirect_page" value="{{ page }}"><input type="hidden" name="redirect_work_type" value="{{ work_type_filter }}"><input type="hidden" name="redirect_role" value="{{ role_filter }}"><input type="hidden" name="redirect_staff_type" value="{{ staff_type_filter }}"><input type="hidden" name="redirect_branch" value="{{ branch_filter }}"><button class="employee-status-button {{ 'is-active' if emp.worker_status == 'active' else 'is-passive' }}" type="submit">{{ 'Active' if emp.worker_status == 'active' else 'Passive' }}</button></form>{% else %}<span class="employee-status {{ 'inactive' if emp.worker_status != 'active' else '' }}">{{ emp.worker_status|capitalize }}</span>{% endif %}</td>
-        {% if not is_sales_manager %}<td class="text-end"><form method="post" onsubmit="return confirm(document.documentElement.lang==='de'?'Mitarbeiter wirklich l'+String.fromCharCode(246)+'schen?':'Delete this employee?')"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ emp.id }}"><input type="hidden" name="redirect_page" value="{{ page }}"><input type="hidden" name="redirect_q" value="{{ search_q }}"><button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Delete employee" title="Delete employee"><i class="bi bi-trash"></i></button></form></td>
+        <td data-label="Employee"><div class="employee-directory-cell">{% if emp.profile_image_path %}<img class="employee-photo" src="{{ url_for('static', filename=emp.profile_image_path) }}" alt="">{% else %}<span class="employee-photo employee-initial">{{ emp.name[:1]|upper }}</span>{% endif %}<div class="employee-meta"><a class="employee-link" href="{{ url_for('admin_employee_detail', employee_id=emp.id) }}">{{ emp.name }}</a><span class="employee-directory-title">{{ employee_function_map[emp.id]|join(', ') }}</span><small class="employee-directory-email">{{ emp.login_email or 'No email added' }}</small></div></div></td>
+        <td data-label="Phone"><div class="employee-meta"><span>{{ emp.profile_phone or '-' }}</span><small>{{ emp.profile_city or emp.profile_address or 'No contact details' }}</small></div></td><td data-label="Role">{{ emp.role or '-' }}</td>
+        {% if not is_site_manager and not is_sales_manager %}<td data-label="Contract">{% if emp.profile_contract_start_date or emp.profile_contract_end_date %}<div class="d-flex flex-wrap gap-2"><a class="employee-contract-link" target="_blank" rel="noopener" href="{{ url_for('admin_employee_docx', employee_id=emp.id, view=1) }}"><i class="bi bi-eye"></i><span>View</span></a><a class="employee-contract-link" href="{{ url_for('admin_employee_docx', employee_id=emp.id) }}"><i class="bi bi-download"></i><span>Download</span></a></div>{% else %}<span class="text-secondary">-</span>{% endif %}</td>{% endif %}
+        {% if show_shifts_column %}<td data-label="Shifts">{% if 'Cleaner' in employee_function_map[emp.id] %}{{ shift_counts.get(emp.id, 0) }}{% else %}<span class="text-secondary">-</span>{% endif %}</td>{% endif %}<td data-label="Status">{% if not is_sales_manager %}<form method="post" class="employee-status-form"><input type="hidden" name="action" value="set_status"><input type="hidden" name="id" value="{{ emp.id }}"><input type="hidden" name="worker_status" value="{{ 'passive' if emp.worker_status == 'active' else 'active' }}"><input type="hidden" name="redirect_status" value="{{ status_filter }}"><input type="hidden" name="redirect_q" value="{{ search_q }}"><input type="hidden" name="redirect_page" value="{{ page }}"><input type="hidden" name="redirect_work_type" value="{{ work_type_filter }}"><input type="hidden" name="redirect_role" value="{{ role_filter }}"><input type="hidden" name="redirect_staff_type" value="{{ staff_type_filter }}"><input type="hidden" name="redirect_branch" value="{{ branch_filter }}"><button class="employee-status-button {{ 'is-active' if emp.worker_status == 'active' else 'is-passive' }}" type="submit">{{ 'Active' if emp.worker_status == 'active' else 'Passive' }}</button></form>{% else %}<span class="employee-status {{ 'inactive' if emp.worker_status != 'active' else '' }}">{{ emp.worker_status|capitalize }}</span>{% endif %}</td>
+        {% if not is_sales_manager %}<td data-label="Actions" class="text-end"><form method="post" onsubmit="return confirm(document.documentElement.lang==='de'?'Mitarbeiter wirklich l'+String.fromCharCode(246)+'schen?':'Delete this employee?')"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ emp.id }}"><input type="hidden" name="redirect_page" value="{{ page }}"><input type="hidden" name="redirect_q" value="{{ search_q }}"><button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Delete employee" title="Delete employee"><i class="bi bi-trash"></i></button></form></td>
         {% else %}<td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_employee_detail', employee_id=emp.id) }}"><i class="bi bi-eye me-1"></i>View</a></td>{% endif %}
       </tr>{% else %}<tr><td colspan="{{ employee_column_count }}"><div class="empty-state"><i class="bi bi-people"></i><strong>No employees found</strong><span>Adjust your search or add an employee.</span>{% if not is_sales_manager %}<button type="button" class="btn btn-primary mt-2" id="open-employee-create-empty">Add employee</button>{% endif %}</div></td></tr>{% endfor %}
       </tbody></table></div>
-      {% if total_pages > 1 %}<div class="pagination-bar border-top"><span class="text-secondary small">Page {{ page }} of {{ total_pages }}</span><div class="d-flex gap-2">{% if has_prev %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_employees', page=prev_page, q=search_q or None, work_type=work_type_filter or None, role=role_filter or None, staff_type_filter=staff_type_filter or None, branch_filter=branch_filter or None) }}">Previous</a>{% endif %}{% if has_next %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_employees', page=next_page, q=search_q or None, work_type=work_type_filter or None, role=role_filter or None, staff_type_filter=staff_type_filter or None, branch_filter=branch_filter or None) }}">Next</a>{% endif %}</div></div>{% endif %}
+      {% if total_pages > 1 %}<div class="pagination-bar border-top"><span class="text-secondary small">Page {{ page }} of {{ total_pages }}</span><div class="d-flex gap-2">{% if has_prev %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_employees', page=prev_page, q=search_q or None, work_type=work_type_filter or None, role=role_filter or None, staff_type_filter=staff_type_filter or None, branch_filter=branch_filter or None, status_filter=status_filter, sort=employee_sort) }}">Previous</a>{% endif %}{% if has_next %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_employees', page=next_page, q=search_q or None, work_type=work_type_filter or None, role=role_filter or None, staff_type_filter=staff_type_filter or None, branch_filter=branch_filter or None, status_filter=status_filter, sort=employee_sort) }}">Next</a>{% endif %}</div></div>{% endif %}
       </section>
     </main>
   </div>
@@ -900,7 +901,20 @@ ADMIN_SITES_TEMPLATE = """
     .site-filter-toolbar .btn { min-height:36px; padding:.42rem .68rem; font-size:.8rem; }
     .site-filter-clear { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border:1px solid #e7ecf3; border-radius:9px; color:#77849a; background:#fff; text-decoration:none; }
     .site-filter-clear:hover { color:#b42318; border-color:#f2c9c5; background:#fff8f7; }
+    .site-bulk-assign-form { display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap; margin:0 0 .75rem; padding:.7rem .8rem; border:1px solid #dce8e7; border-radius:13px; background:#f7fbfa; }
+    .site-bulk-selection,.site-bulk-select-all,.site-bulk-actions { display:flex; align-items:center; gap:.55rem; }
+    .site-bulk-selection { flex-wrap:wrap; }
+    .site-bulk-select-all { color:#405268; font-size:.8rem; font-weight:600; cursor:pointer; }
+    .site-bulk-select-all .form-check-input,.site-select-column .form-check-input { width:18px; height:18px; margin:0; cursor:pointer; }
+    .site-bulk-selected-count { color:#718096; font-size:.76rem; }
+    .site-bulk-selected-count strong { color:#014D4E; font-size:.85rem; }
+    .site-select-all-matching { padding:0; border:0; color:#014D4E; background:transparent; font-size:.75rem; font-weight:650; text-decoration:underline; }
+    .site-select-all-matching:disabled { color:#9aa5b5; text-decoration:none; }
+    .site-bulk-actions .form-select { width:min(250px,45vw); min-width:190px; min-height:40px; border-color:#d7e2e4; border-radius:9px; font-size:.82rem; }
+    .site-bulk-actions .btn { min-height:40px; padding:.45rem .7rem; font-size:.8rem; }
+    .site-select-column { width:44px; text-align:center!important; }
     @media(max-width:700px) { .site-directory-header { align-items:flex-start; } .site-filter-toolbar { align-items:stretch; flex-wrap:wrap; } .site-search-box { flex:1 1 100%; } .site-filter-toolbar .form-select { flex:1 1 calc(50% - .4rem); min-width:0; } .site-filter-toolbar > .btn-primary { flex:1 1 auto; } .site-add-filter { flex:1 1 auto; } .site-add-filter > summary { justify-content:center; width:100%; border-color:#e7ecf3; } }
+    @media(max-width:700px) { .site-bulk-assign-form { align-items:stretch; flex-direction:column; } .site-bulk-selection { justify-content:space-between; } .site-bulk-actions { display:grid; grid-template-columns:minmax(0,1fr); } .site-bulk-actions .form-select { width:100%; min-width:0; } .site-bulk-actions .btn { width:100%; } }
     @media(max-width:600px) { .site-directory-header { gap:.5rem; } .site-heading-mark { width:36px; height:36px; border-radius:11px; } .site-heading-copy h1 { font-size:1.15rem; } .site-directory-header > .btn { padding:.42rem .6rem; font-size:.78rem; } }
     .btn { min-height:40px; padding:.48rem .8rem; border-radius:10px; font-size:.85rem; box-shadow:0 2px 7px rgba(25,39,61,.06); }
     .btn-sm { min-height:34px; padding:.35rem .6rem; border-radius:9px; font-size:.78rem; }
@@ -988,7 +1002,7 @@ ADMIN_SITES_TEMPLATE = """
         <div class="site-heading"><span class="site-heading-mark"><i class="bi bi-buildings-fill" aria-hidden="true"></i></span><div class="site-heading-copy"><div class="eyebrow">Site directory</div><h1>Site database</h1><p>Manage client sites and service locations <span class="site-count-pill"><i class="bi bi-buildings" aria-hidden="true"></i>{{ filtered_sites }} / {{ total_sites }}</span></p></div></div>
         <button type="button" class="btn btn-primary" id="open-client-create"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Add site</button>
       </header>
-      <nav class="site-status-tabs" aria-label="Filter sites by status">{% for status_key, status_label in [('all','All'),('active','Active'),('inactive','Inactive')] %}<a class="site-status-tab {{ 'active' if status_filter == status_key else '' }}" href="{{ url_for('admin_sites', status_filter=status_key, q=search_q or None, manager_id=manager_filter or None, client=client_filter or None, coverage=coverage_filter or None) }}">{{ status_label }}<span class="site-status-tab-count">{% if status_key == 'all' %}{{ total_sites }}{% elif status_key == 'active' %}{{ active_sites_total }}{% else %}{{ inactive_sites }}{% endif %}</span></a>{% endfor %}</nav>
+      <nav class="site-status-tabs" aria-label="Filter sites by status">{% for status_key, status_label in [('all','All'),('active','Active'),('inactive','Inactive')] %}<a class="site-status-tab {{ 'active' if status_filter == status_key else '' }}" href="{{ url_for('admin_sites', status_filter=status_key, q=search_q or None, manager_id=manager_filter or None, client=client_filter or None, coverage=coverage_filter or None, sort=site_sort) }}">{{ status_label }}<span class="site-status-tab-count">{% if status_key == 'all' %}{{ total_sites }}{% elif status_key == 'active' %}{{ active_sites_total }}{% else %}{{ inactive_sites }}{% endif %}</span></a>{% endfor %}</nav>
       <form method="get" class="site-filter-toolbar" role="search">
         <input type="hidden" name="status_filter" value="{{ status_filter }}">
         <input type="hidden" name="coverage" value="{{ coverage_filter }}">
@@ -998,36 +1012,44 @@ ADMIN_SITES_TEMPLATE = """
         <select class="form-select" id="site-manager-filter" name="manager_id" aria-label="Site manager" onchange="this.form.requestSubmit()"><option value="">All site managers</option><option value="unassigned" {% if manager_filter == 'unassigned' %}selected{% endif %}>Unassigned manager</option>{% for manager in site_manager_filter_options %}<option value="{{ manager.id }}" {% if manager_filter == manager.id|string %}selected{% endif %}>{{ manager.name }}</option>{% endfor %}</select>
         <label class="visually-hidden" for="site-client-filter">Client</label>
         <select class="form-select" id="site-client-filter" name="client" aria-label="Client" onchange="this.form.requestSubmit()"><option value="">All clients</option>{% for client_name in client_filter_options %}<option value="{{ client_name }}" {% if client_filter == client_name %}selected{% endif %}>{{ client_name }}</option>{% endfor %}</select>
+        <label class="visually-hidden" for="site-sort">Sort sites</label><select class="form-select site-sort-filter" id="site-sort" name="sort" aria-label="Sort sites" onchange="this.form.requestSubmit()"><option value="newest" {% if site_sort == 'newest' %}selected{% endif %}>Newest first</option><option value="name_asc" {% if site_sort == 'name_asc' %}selected{% endif %}>Name A–Z</option><option value="name_desc" {% if site_sort == 'name_desc' %}selected{% endif %}>Name Z–A</option></select>
         {% if coverage_filter %}<span class="site-coverage-chip">{{ 'Scheduled this week' if coverage_filter == 'scheduled' else 'Without shifts this week' }}<a href="{{ url_for('admin_sites', status_filter=status_filter if status_filter != 'all' else None, q=search_q or None, manager_id=manager_filter or None, client=client_filter or None) }}" aria-label="Remove coverage filter" title="Remove filter"><i class="bi bi-x-lg" aria-hidden="true"></i></a></span>{% endif %}
         <details class="site-add-filter"><summary><i class="bi bi-sliders" aria-hidden="true"></i><span>+ Add filter</span><i class="bi bi-chevron-down" aria-hidden="true"></i></summary><div class="site-add-filter-menu"><a href="{{ url_for('admin_sites', status_filter=status_filter if status_filter != 'all' else None, q=search_q or None, manager_id=manager_filter or None, client=client_filter or None, coverage='scheduled') }}">Scheduled this week</a><a href="{{ url_for('admin_sites', status_filter=status_filter if status_filter != 'all' else None, q=search_q or None, manager_id=manager_filter or None, client=client_filter or None, coverage='unscheduled') }}">Without shifts this week</a></div></details>
-        {% if search_q %}<a href="{{ url_for('admin_sites', status_filter=status_filter if status_filter != 'all' else None, manager_id=manager_filter or None, client=client_filter or None, coverage=coverage_filter or None) }}" class="site-filter-clear" aria-label="Clear search" title="Clear search"><i class="bi bi-x-lg"></i></a>{% endif %}
+        {% if search_q or manager_filter or client_filter or coverage_filter or site_sort != 'newest' %}<a href="{{ url_for('admin_sites', status_filter=status_filter if status_filter != 'all' else None) }}" class="site-filter-clear" aria-label="Clear filters" title="Clear filters"><i class="bi bi-x-lg"></i></a>{% endif %}
         <button class="btn btn-primary" type="submit"><i class="bi bi-search me-1" aria-hidden="true"></i>Search</button>
       </form>
+      {% if is_main_admin %}<form method="post" action="{{ url_for('admin_sites') }}" id="site-bulk-assign-form" class="site-bulk-assign-form" onsubmit="return window.confirmSiteBulkAssign ? window.confirmSiteBulkAssign() : true;">
+        <input type="hidden" name="entity" value="site_bulk"><input type="hidden" name="action" value="assign_manager"><input type="hidden" name="assign_all_matching" id="site-assign-all-matching" value="0"><input type="hidden" name="all_matching_site_ids" id="site-all-matching-ids" value='{{ bulk_matching_site_ids|tojson }}'>
+        <input type="hidden" name="redirect_q" value="{{ search_q }}"><input type="hidden" name="redirect_page" value="{{ page }}"><input type="hidden" name="redirect_status" value="{{ status_filter }}"><input type="hidden" name="redirect_manager" value="{{ manager_filter }}"><input type="hidden" name="redirect_client" value="{{ client_filter }}"><input type="hidden" name="redirect_coverage" value="{{ coverage_filter }}"><input type="hidden" name="redirect_sort" value="{{ site_sort }}">
+        <div class="site-bulk-selection"><label class="site-bulk-select-all"><input class="form-check-input" type="checkbox" id="site-select-page"><span>{{ 'Alle auf dieser Seite auswählen' if current_lang == 'de' else 'Select all on this page' }}</span></label><button type="button" class="site-select-all-matching" id="site-select-matching" {% if not filtered_sites %}disabled{% endif %}>{{ 'Alle ' if current_lang == 'de' else 'Select all ' }}{{ filtered_sites }}{{ ' passenden Standorte' if current_lang == 'de' else ' matching sites' }}</button><span class="site-bulk-selected-count"><strong id="site-selected-count">0</strong> <span id="site-selected-label">{{ 'Standorte ausgewählt' if current_lang == 'de' else 'sites selected' }}</span></span></div>
+        <div class="site-bulk-actions"><label class="visually-hidden" for="site-bulk-manager">{{ 'Ausgewählte Standorte einem Standortmanager zuweisen' if current_lang == 'de' else 'Assign selected sites to a manager' }}</label><select class="form-select" name="manager_employee_id" id="site-bulk-manager" required><option value="">{{ 'Standortmanager auswählen' if current_lang == 'de' else 'Choose a site manager' }}</option><option value="unassign">{{ 'Standortmanager entfernen' if current_lang == 'de' else 'Unassign manager' }}</option>{% for manager in site_managers %}<option value="{{ manager.id }}">{{ manager.name }}</option>{% endfor %}</select><button class="btn btn-primary" type="submit" id="site-bulk-submit" disabled><i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ 'Auf Auswahl anwenden' if current_lang == 'de' else 'Apply to selected' }}</button></div>
+      </form>{% endif %}
       <section class="card-surface p-0 overflow-hidden">
         <div class="table-responsive">
           <table class="table table-hover align-middle client-table mb-0">
-            <thead><tr><th>Client</th><th>Contact</th><th>Service address</th>{% if not is_site_manager %}<th>Rate</th>{% endif %}<th>Shifts</th><th>Status</th>{% if is_main_admin %}<th>Contract</th>{% endif %}{% if not is_sales_manager %}<th class="text-end">Actions</th>{% endif %}</tr></thead>
+            <thead><tr>{% if is_main_admin %}<th class="site-select-column"><input class="form-check-input" type="checkbox" aria-label="Select all sites on this page" id="site-select-page-header"></th>{% endif %}<th>Client</th><th>Contact</th><th>Service address</th>{% if not is_site_manager %}<th>Rate</th>{% endif %}<th>Shifts</th><th>Status</th>{% if is_main_admin %}<th>Contract</th>{% endif %}{% if not is_sales_manager %}<th class="text-end">Actions</th>{% endif %}</tr></thead>
             <tbody>
               {% for site in sites %}
-              <tr class="site-row-clickable" data-row-url="{{ url_for('admin_site_detail', site_id=site.id, q=search_q or None, status_filter=status_filter if status_filter != 'all' else None, manager_id=manager_filter or None, client=client_filter or None, coverage=coverage_filter or None, page=page if page > 1 else None) }}" tabindex="0" role="link" aria-label="Open site {{ (site.profile_company_name or site.name)|e }}">
-                <td><div class="d-flex align-items-center gap-2">
+              <tr class="site-row-clickable" data-row-url="{{ url_for('admin_site_detail', site_id=site.id, q=search_q or None, status_filter=status_filter if status_filter != 'all' else None, manager_id=manager_filter or None, client=client_filter or None, coverage=coverage_filter or None, sort=site_sort, page=page if page > 1 else None) }}" tabindex="0" role="link" aria-label="Open site {{ (site.profile_company_name or site.name)|e }}">
+                {% if is_main_admin %}<td class="site-select-column" data-label="Select"><input class="form-check-input site-row-select" type="checkbox" name="site_ids" value="{{ site.id }}" form="site-bulk-assign-form" aria-label="Select {{ site.profile_company_name or site.name }}"></td>{% endif %}
+                <td data-label="Site"><div class="d-flex align-items-center gap-2">
                   {% if site.profile_image_path %}<img class="client-logo" src="{{ url_for('static', filename=site.profile_image_path) }}" alt="">
                   {% else %}<span class="client-logo client-logo-placeholder">{{ (site.profile_company_name or site.name)[:1]|upper }}</span>{% endif %}
-                  <div class="client-main"><a class="client-detail-link" href="{{ url_for('admin_site_detail', site_id=site.id, q=search_q or None, status_filter=status_filter if status_filter != 'all' else None, manager_id=manager_filter or None, client=client_filter or None, coverage=coverage_filter or None, page=page if page > 1 else None) }}"><strong>{{ site.profile_company_name or site.name }}</strong></a><small>{{ site.name }}</small></div>
+                  <div class="client-main"><a class="client-detail-link" href="{{ url_for('admin_site_detail', site_id=site.id, q=search_q or None, status_filter=status_filter if status_filter != 'all' else None, manager_id=manager_filter or None, client=client_filter or None, coverage=coverage_filter or None, sort=site_sort, page=page if page > 1 else None) }}"><strong>{{ site.profile_company_name or site.name }}</strong></a><small>{{ site.name }}</small></div>
                 </div></td>
-                <td><div class="client-main"><span>{{ site.profile_contact_name or site.contact_name or '?' }}</span><small>{{ site.profile_contact_email or site.contact_email or 'No email' }}</small></div></td>
-                <td>{{ site.address or '?' }}</td>
-                {% if not is_site_manager %}<td>{{ '%.2f'|format(site.profile_default_hourly_rate or site.hourly_rate or 0) }} ?</td>{% endif %}
-                <td><span class="shift-count">{{ shift_counts.get(site.id, 0) }}</span></td>
-                <td><form method="post" class="site-status-form"><input type="hidden" name="entity" value="site"><input type="hidden" name="action" value="set_status"><input type="hidden" name="id" value="{{ site.id }}"><input type="hidden" name="is_active" value="{{ '0' if site.is_active != 0 else '1' }}"><input type="hidden" name="redirect_q" value="{{ search_q }}"><input type="hidden" name="redirect_page" value="{{ page }}"><input type="hidden" name="redirect_status" value="{{ status_filter }}"><input type="hidden" name="redirect_manager" value="{{ manager_filter }}"><input type="hidden" name="redirect_client" value="{{ client_filter }}"><input type="hidden" name="redirect_coverage" value="{{ coverage_filter }}"><button class="site-status-button {{ 'is-active' if site.is_active != 0 else 'is-inactive' }}" type="submit"><i class="bi {{ 'bi-check-circle-fill' if site.is_active != 0 else 'bi-pause-circle-fill' }} me-1"></i>{{ 'Active' if site.is_active != 0 else 'Inactive' }}</button></form></td>
-                {% if is_main_admin %}<td>{% if site.contract_partner_name and site.contract_contact_details %}<a class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener" href="{{ url_for('admin_site_contract_view', site_id=site.id) }}"><i class="bi bi-eye me-1"></i>View</a>{% else %}<span class="text-secondary">-</span>{% endif %}</td>{% endif %}
-                {% if not is_sales_manager %}<td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('ops.admin_inspection_areas', site_id=site.id) }}"><i class="bi bi-clipboard-check me-1"></i>Inspection areas</a></td>{% endif %}
+                <td data-label="Contact"><div class="client-main"><span>{{ site.profile_contact_name or site.contact_name or '?' }}</span><small>{{ site.profile_contact_email or site.contact_email or 'No email' }}</small></div></td>
+                <td data-label="Address">{{ site.address or '?' }}</td>
+                {% if not is_site_manager %}<td data-label="Rate">{{ '%.2f'|format(site.profile_default_hourly_rate or site.hourly_rate or 0) }} ?</td>{% endif %}
+                <td data-label="Shifts"><span class="shift-count">{{ shift_counts.get(site.id, 0) }}</span></td>
+                <td data-label="Status"><form method="post" class="site-status-form"><input type="hidden" name="entity" value="site"><input type="hidden" name="action" value="set_status"><input type="hidden" name="id" value="{{ site.id }}"><input type="hidden" name="is_active" value="{{ '0' if site.is_active != 0 else '1' }}"><input type="hidden" name="redirect_q" value="{{ search_q }}"><input type="hidden" name="redirect_page" value="{{ page }}"><input type="hidden" name="redirect_status" value="{{ status_filter }}"><input type="hidden" name="redirect_manager" value="{{ manager_filter }}"><input type="hidden" name="redirect_client" value="{{ client_filter }}"><input type="hidden" name="redirect_coverage" value="{{ coverage_filter }}"><button class="site-status-button {{ 'is-active' if site.is_active != 0 else 'is-inactive' }}" type="submit"><i class="bi {{ 'bi-check-circle-fill' if site.is_active != 0 else 'bi-pause-circle-fill' }} me-1"></i>{{ 'Active' if site.is_active != 0 else 'Inactive' }}</button></form></td>
+                {% if is_main_admin %}<td data-label="Contract">{% if site.contract_partner_name and site.contract_contact_details %}<a class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener" href="{{ url_for('admin_site_contract_view', site_id=site.id) }}"><i class="bi bi-eye me-1"></i>View</a>{% else %}<span class="text-secondary">-</span>{% endif %}</td>{% endif %}
+                {% if not is_sales_manager %}<td data-label="Actions" class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('ops.admin_inspection_areas', site_id=site.id) }}"><i class="bi bi-clipboard-check me-1"></i>Inspection areas</a></td>{% endif %}
               </tr>
-              {% else %}<tr><td colspan="{{ 8 if is_main_admin else (6 if is_site_manager or is_sales_manager else 7) }}" class="text-center py-5"><div class="empty-clients"><i class="bi bi-buildings"></i><strong>No clients found</strong><span>Adjust your search or add a client to the database.</span><button type="button" class="btn btn-primary mt-2" id="open-client-create-empty">Add client</button></div></td></tr>{% endfor %}
+              {% else %}<tr><td colspan="{{ 9 if is_main_admin else (5 if is_sales_manager else (6 if is_site_manager else 7)) }}" class="text-center py-5"><div class="empty-clients"><i class="bi bi-buildings"></i><strong>No clients found</strong><span>Adjust your search or add a client to the database.</span><button type="button" class="btn btn-primary mt-2" id="open-client-create-empty">Add client</button></div></td></tr>{% endfor %}
             </tbody>
           </table>
         </div>
-        {% if total_pages > 1 %}<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 p-3 border-top"><span class="text-secondary small">Page {{ page }} of {{ total_pages }}</span><div class="d-flex gap-2">{% if has_prev %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_sites', page=prev_page, q=search_q or None, status_filter=status_filter if status_filter != 'all' else None, manager_id=manager_filter or None, client=client_filter or None, coverage=coverage_filter or None) }}">Previous</a>{% endif %}{% if has_next %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_sites', page=next_page, q=search_q or None, status_filter=status_filter if status_filter != 'all' else None, manager_id=manager_filter or None, client=client_filter or None, coverage=coverage_filter or None) }}">Next</a>{% endif %}</div></div>{% endif %}
+        {% if total_pages > 1 %}<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 p-3 border-top"><span class="text-secondary small">Page {{ page }} of {{ total_pages }}</span><div class="d-flex gap-2">{% if has_prev %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_sites', page=prev_page, q=search_q or None, status_filter=status_filter if status_filter != 'all' else None, manager_id=manager_filter or None, client=client_filter or None, coverage=coverage_filter or None, sort=site_sort) }}">Previous</a>{% endif %}{% if has_next %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_sites', page=next_page, q=search_q or None, status_filter=status_filter if status_filter != 'all' else None, manager_id=manager_filter or None, client=client_filter or None, coverage=coverage_filter or None, sort=site_sort) }}">Next</a>{% endif %}</div></div>{% endif %}
       </section>
       <div class="client-modal-backdrop" id="client-modal" aria-hidden="true">
         <section class="client-modal" role="dialog" aria-modal="true" aria-labelledby="client-modal-title">
@@ -1107,6 +1129,56 @@ ADMIN_SITES_TEMPLATE = """
   </div>
   <div id="mobile-nav-backdrop" class="mobile-nav-backdrop"></div>
   <script>
+    (() => {
+      const rowChecks = [...document.querySelectorAll('.site-row-select')];
+      const selectAllChecks = [...document.querySelectorAll('#site-select-page, #site-select-page-header')];
+      const count = document.getElementById('site-selected-count');
+      const manager = document.getElementById('site-bulk-manager');
+      const submit = document.getElementById('site-bulk-submit');
+      const selectMatching = document.getElementById('site-select-matching');
+      const assignAllField = document.getElementById('site-assign-all-matching');
+      const matchingIdsField = document.getElementById('site-all-matching-ids');
+      const german = document.documentElement.lang === 'de';
+      if (!rowChecks.length || !count || !manager || !submit) return;
+      let allMatchingIds = [];
+      try { allMatchingIds = JSON.parse(matchingIdsField?.value || '[]'); } catch (_err) {}
+      let allMatchingSelected = false;
+      const update = () => {
+        const selected = allMatchingSelected ? allMatchingIds.length : rowChecks.filter(check => check.checked).length;
+        count.textContent = String(selected);
+        submit.disabled = selected === 0 || !manager.value;
+        selectAllChecks.forEach(check => {
+          check.checked = allMatchingSelected || selected === rowChecks.length;
+          check.indeterminate = !allMatchingSelected && selected > 0 && selected < rowChecks.length;
+        });
+        if (assignAllField) assignAllField.value = allMatchingSelected ? '1' : '0';
+        if (selectMatching) selectMatching.textContent = allMatchingSelected
+          ? (german ? 'Alle passenden Auswahlen aufheben' : 'Clear all matching selection')
+          : (german ? `Alle ${allMatchingIds.length} passenden Standorte` : `Select all ${allMatchingIds.length} matching sites`);
+      };
+      selectAllChecks.forEach(check => check.addEventListener('change', () => {
+        allMatchingSelected = false;
+        rowChecks.forEach(rowCheck => { rowCheck.checked = check.checked; });
+        update();
+      }));
+      rowChecks.forEach(check => check.addEventListener('change', () => { allMatchingSelected = false; update(); }));
+      selectMatching?.addEventListener('click', () => {
+        allMatchingSelected = !allMatchingSelected;
+        rowChecks.forEach(rowCheck => { rowCheck.checked = allMatchingSelected; });
+        update();
+      });
+      manager.addEventListener('change', update);
+      window.confirmSiteBulkAssign = () => {
+        const selected = allMatchingSelected ? allMatchingIds.length : rowChecks.filter(check => check.checked).length;
+        if (!selected || !manager.value) return false;
+        const target = manager.selectedOptions[0]?.textContent?.trim() || (german ? 'den ausgewählten Standortmanager' : 'the selected manager');
+        const action = manager.value === 'unassign' ? 'von der Managerzuweisung entfernen' : '„' + target + '“ zuweisen';
+        return german
+          ? window.confirm(selected + ' ausgewählte Standorte ' + action + '?')
+          : window.confirm('Apply “' + target + '” to ' + selected + ' selected site' + (selected === 1 ? '' : 's') + '?');
+      };
+      update();
+    })();
     document.querySelectorAll('.site-row-clickable').forEach((row) => {
       row.addEventListener('click', (event) => {
         if (event.target.closest('a,button,input,select,textarea,label,form,[role="button"]')) return;
@@ -6900,12 +6972,15 @@ def _build_language_switcher_markup() -> str:
   en_current = 'aria-current="true"' if current == "en" else ""
   de_current = 'aria-current="true"' if current == "de" else ""
   pwa_install_button = ""
-  if session.get("role") == "site_manager":
+  manager_logout_link = ""
+  if _session_system_access() == "site_manager":
     pwa_install_button = '<button type="button" id="manager-pwa-install" class="ep-pwa-install-button" aria-label="Install site manager app" title="Install site manager app"><i class="bi bi-download" aria-hidden="true"></i><span>Install app</span></button>'
+    logout_label = "Abmelden" if current == "de" else "Sign out"
+    manager_logout_link = f'<a class="ep-global-logout" href="{url_for("logout")}" aria-label="{logout_label}" title="{logout_label}"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>{logout_label}</span></a>'
   return f'''
   <div id="global-page-navbar" class="ep-global-topbar">
     <span class="ep-global-brand"><img class="ep-global-brand-mark" src="/static/employee-icon-192.png" alt=""><span class="ep-global-brand-name">Elf's <strong>Plan</strong></span></span>
-    <div class="ep-global-topbar-actions">{pwa_install_button}
+    <div class="ep-global-topbar-actions">{pwa_install_button}{manager_logout_link}
     <nav id="global-language-switcher" class="lang-switcher" aria-label="Language selector">
     <a href="{href_en}" class="{en_active}" title="Switch to English" aria-label="Switch to English" {en_current}><span>EN</span></a>
     <a href="{href_de}" class="{de_active}" title="Auf Deutsch (&Ouml;sterreich) wechseln" aria-label="Auf Deutsch (&Ouml;sterreich) wechseln" {de_current}><span aria-hidden="true">&#x1F1E6;&#x1F1F9;</span><span>DE</span></a>
@@ -6970,7 +7045,7 @@ def _language_after_request(response):
     html = html.replace("Putzelf Marketing", "Putzelf")
   else:
     html = html.replace("Putzelf Marketing", "Elf's Plan").replace("Putzelf", "Elf's Plan")
-  is_site_manager = session.get("role") == "site_manager"
+  is_site_manager = _session_system_access() == "site_manager"
   def _set_theme_color(match):
     tag = match.group(0)
     if re.search(r"\bcontent\s*=", tag, flags=re.IGNORECASE):
@@ -6988,7 +7063,7 @@ def _language_after_request(response):
       html = html.replace("</head>", manager_pwa_head + "</head>", 1)
     shared_assets = (
       '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">'
-        '<link rel="stylesheet" href="/static/elfs-plan.css?v=manager-mobile-2">'
+        '<link rel="stylesheet" href="/static/elfs-plan.css?v=manager-mobile-8">'
     )
     html = html.replace("</head>", shared_assets + "</head>", 1)
   if "</body>" in html:
@@ -6997,6 +7072,29 @@ def _language_after_request(response):
       language_nav = _build_language_switcher_markup()
       html = html[:body_open.end()] + language_nav + html[body_open.end():]
     if is_site_manager:
+      current_endpoint = request.endpoint or ""
+      manager_nav_items = [
+        ("ops.site_manager_home", url_for("ops.site_manager_home"), "bi-house-door", "Home", "Start"),
+        ("ops.manager_inspections", url_for("ops.manager_inspections"), "bi-clipboard2-check", "Inspections", "Kontrollen"),
+        ("schedule_dashboard", url_for("schedule_dashboard"), "bi-calendar3", "Schedule", "Planung"),
+        ("admin_sites", url_for("admin_sites"), "bi-buildings", "Sites", "Standorte"),
+        ("admin_employees", url_for("admin_employees"), "bi-people", "Employees", "Mitarbeitende"),
+      ]
+      manager_nav_html = '<nav class="manager-bottom-nav" aria-label="Manager navigation">'
+      for endpoint, href, icon, english_label, german_label in manager_nav_items:
+        active = current_endpoint == endpoint
+        if endpoint == "ops.manager_inspections":
+          active = active or current_endpoint == "ops.manager_inspection_detail"
+        elif endpoint == "admin_sites":
+          active = active or current_endpoint == "admin_site_detail"
+        elif endpoint == "admin_employees":
+          active = active or current_endpoint == "admin_employee_detail"
+        label = german_label if _get_current_language() == "de" else english_label
+        active_class = " active" if active else ""
+        current_attr = ' aria-current="page"' if active else ""
+        manager_nav_html += f'<a href="{href}" class="{active_class.strip()}"{current_attr}><i class="bi {icon}" aria-hidden="true"></i><span>{label}</span></a>'
+      manager_nav_html += "</nav>"
+      html = html.replace("</body>", manager_nav_html + "</body>", 1)
       manager_pwa_runtime = (
         '<dialog class="ep-pwa-help" id="manager-pwa-help" aria-labelledby="manager-pwa-help-title">'
         '<div class="ep-pwa-help-card"><span class="ep-pwa-help-icon"><i class="bi bi-phone"></i></span>'
@@ -10373,8 +10471,14 @@ def _safe_next_url() -> str | None:
   return f"{path}{query}"
 
 
+def _session_system_access() -> str | None:
+  """Return the signed-in employee's explicit system access level."""
+  return session.get("system_access") or session.get("role")
+
+
 def _employee_redirect_target(next_url: str | None) -> str:
-  if session.get("role") == "admin":
+  system_access = _session_system_access()
+  if system_access == "admin":
     if not next_url:
       return url_for("admin_employees")
     try:
@@ -10386,19 +10490,19 @@ def _employee_redirect_target(next_url: str | None) -> str:
       return url_for("admin_employees")
     return f"{path}?{parsed.query}" if parsed.query else path
   # Employees may only land on employee-scoped routes to avoid redirect loops.
-  if session.get("role") == "site_manager":
+  if system_access == "site_manager":
     if not next_url:
-      return url_for("admin_employees")
+      return url_for("ops.site_manager_home")
     try:
       parsed = urlparse(next_url)
       path = parsed.path or ""
     except Exception:
-      return url_for("admin_employees")
-    safe_prefixes = ("/site-manager", "/manager/", "/employee", "/schedule", "/admin/employees", "/admin/sites")
+      return url_for("ops.site_manager_home")
+    safe_prefixes = ("/site-manager", "/manager/", "/schedule", "/admin/employees", "/admin/sites")
     if path.startswith(safe_prefixes):
       return f"{path}?{parsed.query}" if parsed.query else path
-    return url_for("admin_employees")
-  if session.get("role") == "sales_manager":
+    return url_for("ops.site_manager_home")
+  if system_access == "sales_manager":
     if not next_url:
       return url_for("admin_employees")
     try:
@@ -10720,10 +10824,13 @@ def login():
   ui = EMPLOYEE_TEXTS.get(lang, EMPLOYEE_TEXTS[EMPLOYEE_LANG_DEFAULT])
   next_url = _safe_next_url()
   if session.get("role") == "admin" and session.get("auth"):
+    session.setdefault("system_access", "admin")
     return redirect(next_url or url_for("admin_employees"))
   if session.get("role") == "site_manager" and session.get("employee_id"):
+    session.setdefault("system_access", "site_manager")
     return redirect(_employee_redirect_target(next_url))
   if session.get("role") == "employee" and session.get("employee_id"):
+    session.setdefault("system_access", "employee")
     return redirect(_employee_redirect_target(next_url))
 
   error = None
@@ -10735,6 +10842,7 @@ def login():
         session.clear()
         session["auth"] = True
         session["role"] = "admin"
+        session["system_access"] = "admin"
         session["user"] = username_raw
         return redirect(next_url or url_for("admin_employees"))
 
@@ -10758,6 +10866,7 @@ def login():
         if check_password_hash(employee.login_pin_hash, password):
           session.clear()
           session["role"] = employee.access_role if employee.access_role in {"admin", "site_manager", "sales_manager"} else "employee"
+          session["system_access"] = session["role"]
           if employee.access_role == "admin":
             session["auth"] = True
           session["employee_id"] = employee.id
@@ -12358,6 +12467,9 @@ def admin_employees():
     role_filter = (request.args.get("role") or "").strip()
     staff_type_filter = (request.args.get("staff_type_filter") or "").strip()
     branch_filter = (request.args.get("branch_filter") or "").strip()
+    employee_sort = (request.args.get("sort") or "newest").strip().lower()
+    if employee_sort not in {"newest", "name_asc", "name_desc"}:
+      employee_sort = "newest"
     status_filter = (request.args.get("status_filter") or "all").strip().lower()
     if status_filter not in {"all", "active", "passive"}:
       status_filter = "all"
@@ -12382,6 +12494,7 @@ def admin_employees():
       redirect_staff_type = (request.form.get("redirect_staff_type") or "").strip()
       redirect_branch = (request.form.get("redirect_branch") or "").strip()
       redirect_status = (request.form.get("redirect_status") or "all").strip()
+      redirect_sort = (request.form.get("redirect_sort") or "newest").strip().lower()
       if redirect_work_type:
         redirect_params["work_type"] = redirect_work_type
       if redirect_role:
@@ -12392,6 +12505,8 @@ def admin_employees():
         redirect_params["branch_filter"] = redirect_branch
       if redirect_status in {"all", "active", "passive"} and redirect_status != "all":
         redirect_params["status_filter"] = redirect_status
+      if redirect_sort in {"newest", "name_asc", "name_desc"} and redirect_sort != "newest":
+        redirect_params["sort"] = redirect_sort
       if redirect_page_val and redirect_page_val > 1:
         redirect_params["page"] = redirect_page_val
       redirect_url = url_for("admin_employees", **redirect_params)
@@ -12803,7 +12918,11 @@ def admin_employees():
 
     employees = (
       base_query
-      .order_by(Employee.id.desc())
+      .order_by(
+        Employee.name.asc() if employee_sort == "name_asc" else
+        Employee.name.desc() if employee_sort == "name_desc" else
+        Employee.id.desc()
+      )
       .offset(offset)
       .limit(per_page)
       .all()
@@ -12932,6 +13051,7 @@ def admin_employees():
       role_filter=role_filter,
       staff_type_filter=staff_type_filter,
       branch_filter=branch_filter,
+      employee_sort=employee_sort,
       employee_staff_types=employee_staff_types,
       show_shifts_column=show_shifts_column,
       employee_column_count=employee_column_count,
@@ -13427,6 +13547,7 @@ def admin_sites():
   is_main_admin = session.get("role") == "admin"
   is_site_manager = session.get("role") == "site_manager"
   is_sales_manager = session.get("role") == "sales_manager"
+  lang = _get_admin_lang()
   current_manager_id = session.get("employee_id") if is_site_manager else None
   try:
     search_q = (request.args.get("q") or "").strip()
@@ -13434,6 +13555,9 @@ def admin_sites():
     manager_filter = (request.args.get("manager_id") or "").strip()
     client_filter = (request.args.get("client") or "").strip()
     coverage_filter = (request.args.get("coverage") or "").strip().lower()
+    site_sort = (request.args.get("sort") or "newest").strip().lower()
+    if site_sort not in {"newest", "name_asc", "name_desc"}:
+      site_sort = "newest"
     if coverage_filter not in {"scheduled", "unscheduled"}:
       coverage_filter = ""
     if status_filter not in {"all", "active", "inactive"}:
@@ -13446,6 +13570,7 @@ def admin_sites():
       redirect_q = (request.form.get("redirect_q") or "").strip()
       redirect_page_raw = (request.form.get("redirect_page") or "").strip()
       redirect_status = (request.form.get("redirect_status") or "all").strip().lower()
+      redirect_sort = (request.form.get("redirect_sort") or "newest").strip().lower()
       redirect_page_val = None
       if redirect_page_raw.isdigit():
         redirect_page_val = max(int(redirect_page_raw), 1)
@@ -13464,6 +13589,8 @@ def admin_sites():
         redirect_params["coverage"] = effective_coverage
       if redirect_status in {"active", "inactive"}:
         redirect_params["status_filter"] = redirect_status
+      if redirect_sort in {"newest", "name_asc", "name_desc"} and redirect_sort != "newest":
+        redirect_params["sort"] = redirect_sort
       if redirect_page_val and redirect_page_val > 1:
         redirect_params["page"] = redirect_page_val
       redirect_url = url_for("admin_sites", **redirect_params)
@@ -13622,6 +13749,66 @@ def admin_sites():
             _remove_photo(site_image_path)
             flash("Site deleted. Its shifts and inspection reports were also deleted.", "success")
             return redirect(redirect_url)
+      elif entity == "site_bulk" and action == "assign_manager":
+        if not is_main_admin:
+          abort(403)
+        if request.form.get("assign_all_matching") == "1":
+          try:
+            raw_selected_ids = json.loads(request.form.get("all_matching_site_ids") or "[]")
+          except (TypeError, ValueError):
+            raw_selected_ids = []
+          if not isinstance(raw_selected_ids, list):
+            raw_selected_ids = []
+        else:
+          raw_selected_ids = request.form.getlist("site_ids")
+        selected_ids = []
+        for raw_site_id in raw_selected_ids:
+          try:
+            parsed_site_id = int(str(raw_site_id).strip())
+          except (TypeError, ValueError):
+            continue
+          if parsed_site_id > 0 and parsed_site_id not in selected_ids:
+            selected_ids.append(parsed_site_id)
+        manager_value = (request.form.get("manager_employee_id") or "").strip()
+        target_manager = None
+        if manager_value != "unassign":
+          target_manager = db.query(Employee).filter(
+            Employee.id == int(manager_value) if manager_value.isdigit() else False,
+            Employee.access_role == "site_manager",
+            Employee.is_active.is_(True),
+            Employee.has_platform_access.is_(True),
+          ).first()
+          if not target_manager:
+            flash(
+              "Wählen Sie einen aktiven Standortmanager mit Systemzugang oder entfernen Sie die Zuweisung."
+              if lang == "de" else "Choose an active site manager with system access, or choose Unassign manager.",
+              "warning",
+            )
+            return redirect(redirect_url)
+        if not selected_ids:
+          flash("Wählen Sie zuerst mindestens einen Standort aus." if lang == "de" else "Select at least one site first.", "warning")
+          return redirect(redirect_url)
+        selected_sites = db.query(Site).filter(Site.id.in_(selected_ids)).all()
+        if not selected_sites:
+          flash("Keine der ausgewählten Standorte wurde gefunden." if lang == "de" else "No selected sites were found.", "warning")
+          return redirect(redirect_url)
+        for selected_site in selected_sites:
+          selected_site.manager_employee_id = target_manager.id if target_manager else None
+        db.commit()
+        redirect_params.pop("manager_id", None)
+        redirect_url = url_for("admin_sites", **redirect_params)
+        if target_manager:
+          flash(
+            f"{len(selected_sites)} Standort(e) wurden {target_manager.name} zugewiesen."
+            if lang == "de" else f"Assigned {len(selected_sites)} site(s) to {target_manager.name}.",
+            "success",
+          )
+        else:
+          flash(
+            f"Die Managerzuweisung für {len(selected_sites)} Standort(e) wurde entfernt."
+            if lang == "de" else f"Unassigned the manager from {len(selected_sites)} site(s).",
+            "success",
+          )
       elif entity == "site_bulk" and action == "bulk_update":
         ids = request.form.getlist("site_id")
         names = request.form.getlist("site_name")
@@ -13719,6 +13906,10 @@ def admin_sites():
       db.commit()
 
     filtered_sites = query.count()
+    bulk_matching_site_ids = (
+      [row[0] for row in query.with_entities(Site.id).all()]
+      if is_main_admin else []
+    )
 
     per_page = 25
     page = request.args.get("page", default=1, type=int)
@@ -13736,7 +13927,11 @@ def admin_sites():
 
     sites = (
       query
-      .order_by(Site.id.desc())
+      .order_by(
+        func.lower(client_name_expr).asc() if site_sort == "name_asc" else
+        func.lower(client_name_expr).desc() if site_sort == "name_desc" else
+        Site.id.desc()
+      )
       .offset(offset)
       .limit(per_page)
       .all()
@@ -13765,7 +13960,7 @@ def admin_sites():
         "contractEnd": edit_client.contract_end_date or "" if is_main_admin else "", "contractPartner": edit_client.contract_partner_name or "" if is_main_admin else "",
         "contractContact": edit_client.contract_contact_details or "" if is_main_admin else "", "managerId": edit_client.manager_employee_id or "" if is_main_admin else "", "logo": edit_client.profile_image_path or "",
       }
-    site_managers = db.query(Employee).filter(Employee.access_role == "site_manager", Employee.is_active.is_(True)).order_by(Employee.name.asc()).all()
+    site_managers = db.query(Employee).filter(Employee.access_role == "site_manager", Employee.is_active.is_(True), Employee.has_platform_access.is_(True)).order_by(Employee.name.asc()).all()
     site_manager_filter_options = db.query(Employee).filter(Employee.access_role == "site_manager").order_by(Employee.name.asc()).all()
     client_filter_options = [
       row[0] for row in db.query(client_name_expr)
@@ -13818,6 +14013,7 @@ def admin_sites():
       manager_filter=manager_filter,
       client_filter=client_filter,
       coverage_filter=coverage_filter,
+      site_sort=site_sort,
       is_main_admin=is_main_admin,
       is_site_manager=is_site_manager or is_sales_manager,
       is_sales_manager=is_sales_manager,
@@ -13829,6 +14025,7 @@ def admin_sites():
       active_sites_total=active_sites_total,
       client_to_edit_data=client_to_edit_data,
       filtered_sites=filtered_sites,
+      bulk_matching_site_ids=bulk_matching_site_ids,
       covered_sites=len(covered_active_site_ids),
       inactive_sites=inactive_sites_total,
       unassigned_active_sites=unassigned_active_sites,

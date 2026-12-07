@@ -27,7 +27,7 @@
   </details>
   {% endif %}
   <div class="ep-sidebar-spacer"></div>
-  <div class="ep-sidebar-section">{{ 'Konto' if sidebar_de else 'Account' }}</div>
-  <a href="{{ url_for('logout') }}" title="{{ 'Abmelden' if sidebar_de else 'Log out' }}" class="nav-pill nav-pill-logout"><span class="ep-sidebar-icon"><i class="bi bi-box-arrow-left"></i></span><span class="nav-text">{{ 'Abmelden' if sidebar_de else 'Log out' }}</span></a>
+  {% if sidebar_role != 'site_manager' %}<div class="ep-sidebar-section">{{ 'Konto' if sidebar_de else 'Account' }}</div>
+  <a href="{{ url_for('logout') }}" title="{{ 'Abmelden' if sidebar_de else 'Log out' }}" class="nav-pill nav-pill-logout"><span class="ep-sidebar-icon"><i class="bi bi-box-arrow-left"></i></span><span class="nav-text">{{ 'Abmelden' if sidebar_de else 'Log out' }}</span></a>{% endif %}
 </aside>
 <script defer src="{{ url_for('static', filename='admin-sidebar.js') }}"></script>
