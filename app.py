@@ -7063,10 +7063,12 @@ def _language_after_request(response):
       html = html.replace("</head>", manager_pwa_head + "</head>", 1)
     shared_assets = (
       '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">'
-        '<link rel="stylesheet" href="/static/elfs-plan.css?v=manager-mobile-8">'
+        '<link rel="stylesheet" href="/static/elfs-plan.css?v=manager-mobile-10">'
     )
     html = html.replace("</head>", shared_assets + "</head>", 1)
   if "</body>" in html:
+    if is_site_manager:
+      html = re.sub(r"<body\b", '<body data-site-manager-pwa="true"', html, count=1, flags=re.IGNORECASE)
     body_open = re.search(r"<body\b[^>]*>", html, flags=re.IGNORECASE)
     if body_open and request.endpoint != "login":
       language_nav = _build_language_switcher_markup()
