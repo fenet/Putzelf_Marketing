@@ -7063,7 +7063,7 @@ def _language_after_request(response):
       html = html.replace("</head>", manager_pwa_head + "</head>", 1)
     shared_assets = (
       '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">'
-        '<link rel="stylesheet" href="/static/elfs-plan.css?v=manager-mobile-12">'
+        '<link rel="stylesheet" href="/static/elfs-plan.css?v=manager-mobile-14">'
     )
     html = html.replace("</head>", shared_assets + "</head>", 1)
   if "</body>" in html:

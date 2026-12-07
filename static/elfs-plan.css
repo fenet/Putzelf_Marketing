@@ -877,7 +877,108 @@ body[data-site-manager-pwa="true"] .ep-global-topbar { padding-top:env(safe-area
   body[data-site-manager-pwa="true"] .ep-sidebar-scrim { display:none!important; }
 }
 
-/* Schedule phone layout: reclaim the sidebar column and keep actions in flow. */
+/* Site Manager phone directory layout: use the screen width and readable cards. */
+@media(max-width:850px) {
+  body[data-site-manager-pwa="true"] .schedule-filter-add:not(.is-open) .add-filter-popover { display:none!important; }
+  body[data-site-manager-pwa="true"] .schedule-filter-add.is-open .add-filter-popover { display:grid; }
+  body[data-site-manager-pwa="true"] .site-add-filter:not([open]) .site-add-filter-menu,
+  body[data-site-manager-pwa="true"] .employee-advanced-filter:not([open]) .employee-advanced-panel { display:none!important; }
+  body[data-site-manager-pwa="true"] .app-shell {
+    display:block!important;
+    width:100%;
+    min-width:0;
+  }
+  body[data-site-manager-pwa="true"] .app-shell > .sidebar { display:none!important; }
+  body[data-site-manager-pwa="true"] .app-shell > .main,
+  body[data-site-manager-pwa="true"] .app-shell > .main-shell {
+    width:100%;
+    max-width:none;
+    min-width:0;
+    padding: .7rem .75rem calc(1rem + env(safe-area-inset-bottom))!important;
+  }
+  body[data-site-manager-pwa="true"] .app-shell > .main > *,
+  body[data-site-manager-pwa="true"] .app-shell > .main-shell > * { min-width:0; max-width:100%; }
+  body[data-site-manager-pwa="true"] .site-directory-header,
+  body[data-site-manager-pwa="true"] .employee-directory-header { width:100%; }
+  body[data-site-manager-pwa="true"] .site-filter-toolbar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; }
+  body[data-site-manager-pwa="true"] .site-search-box { grid-column:1/-1; width:100%; min-width:0; }
+  body[data-site-manager-pwa="true"] .site-filter-toolbar .form-select { width:100%; min-width:0; }
+  body[data-site-manager-pwa="true"] .site-add-filter { min-width:0; }
+  body[data-site-manager-pwa="true"] .site-add-filter > summary { width:100%; min-height:42px; justify-content:center; }
+  body[data-site-manager-pwa="true"] .site-add-filter-menu {
+    position:static;
+    width:100%;
+    margin-top:.4rem;
+    box-shadow:none;
+  }
+  body[data-site-manager-pwa="true"] .site-filter-toolbar > .btn-primary { min-height:42px; }
+  body[data-site-manager-pwa="true"] .site-bulk-assign-form { align-items:stretch; }
+  body[data-site-manager-pwa="true"] .site-bulk-selection { align-items:flex-start; flex-direction:column; }
+  body[data-site-manager-pwa="true"] .site-bulk-actions { display:grid; grid-template-columns:minmax(0,1fr); }
+  body[data-site-manager-pwa="true"] .site-bulk-actions .form-select,
+  body[data-site-manager-pwa="true"] .site-bulk-actions .btn { width:100%; min-width:0; }
+  body[data-site-manager-pwa="true"] .client-table { display:block; width:100%; min-width:0; }
+  body[data-site-manager-pwa="true"] .client-table thead { display:none; }
+  body[data-site-manager-pwa="true"] .client-table tbody { display:grid; gap:.65rem; padding:.65rem; }
+  body[data-site-manager-pwa="true"] .client-table tbody tr.site-row-clickable {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:.15rem .65rem;
+    padding:.35rem .75rem;
+    border:1px solid #e4e9ed;
+    border-radius:14px;
+    background:#fff;
+    box-shadow:0 3px 12px rgba(25,39,61,.045);
+  }
+  body[data-site-manager-pwa="true"] .client-table tbody tr.site-row-clickable > td {
+    display:flex;
+    align-items:center;
+    min-width:0;
+    gap:.4rem;
+    padding:.42rem 0;
+    border:0;
+    font-size:.8rem;
+    overflow-wrap:anywhere;
+  }
+  body[data-site-manager-pwa="true"] .client-table tbody tr.site-row-clickable > td::before {
+    content:attr(data-label);
+    flex:0 0 62px;
+    color:#7b8795;
+    font-size:.65rem;
+    font-weight:650;
+  }
+  body[data-site-manager-pwa="true"] .client-table tbody tr.site-row-clickable > td[data-label="Site"] {
+    grid-column:1/-1;
+    padding:.65rem 0 .6rem;
+    border-bottom:1px solid #edf0f2;
+  }
+  body[data-site-manager-pwa="true"] .client-table tbody tr.site-row-clickable > td[data-label="Site"]::before,
+  body[data-site-manager-pwa="true"] .client-table tbody tr.site-row-clickable > td.site-select-column::before { display:none; }
+  body[data-site-manager-pwa="true"] .client-main { min-width:0; }
+  body[data-site-manager-pwa="true"] .client-main strong,
+  body[data-site-manager-pwa="true"] .client-main span { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+  body[data-site-manager-pwa="true"] .client-table tbody tr.site-row-clickable > td[data-label="Actions"],
+  body[data-site-manager-pwa="true"] .client-table tbody tr.site-row-clickable > td[data-label="Contract"] { grid-column:1/-1; }
+  body[data-site-manager-pwa="true"] .client-table tbody tr.site-row-clickable > td[data-label="Actions"] .btn { width:100%; justify-content:center; }
+  body[data-site-manager-pwa="true"] .client-table tbody tr:not(.site-row-clickable) > td[colspan] { display:block; }
+  body[data-site-manager-pwa="true"] .employee-table,
+  body[data-site-manager-pwa="true"] .table-wrap,
+  body[data-site-manager-pwa="true"] .table-card { width:100%; max-width:none; min-width:0; }
+  body[data-site-manager-pwa="true"] .employee-filter-toolbar > * { min-width:0; }
+  body[data-site-manager-pwa="true"] .employee-directory-header { flex-wrap:wrap; }
+  body[data-site-manager-pwa="true"] .employee-directory-header > .btn { margin-left:auto; }
+  body[data-site-manager-pwa="true"] .employee-advanced-filter[open] .employee-advanced-panel { position:static; width:100%; max-width:100%; }
+}
+
+@media(max-width:420px) {
+  body[data-site-manager-pwa="true"] .client-table tbody tr.site-row-clickable { grid-template-columns:minmax(0,1fr); }
+  body[data-site-manager-pwa="true"] .client-table tbody tr.site-row-clickable > td[data-label="Site"],
+  body[data-site-manager-pwa="true"] .client-table tbody tr.site-row-clickable > td[data-label="Actions"],
+  body[data-site-manager-pwa="true"] .client-table tbody tr.site-row-clickable > td[data-label="Contract"] { grid-column:1; }
+  body[data-site-manager-pwa="true"] .site-directory-header { flex-wrap:wrap; }
+  body[data-site-manager-pwa="true"] .site-directory-header > .btn { margin-left:auto; }
+}
+
 @media(max-width:850px) {
   body[data-site-manager-pwa="true"] .scheduler-shell {
     display:block!important;
